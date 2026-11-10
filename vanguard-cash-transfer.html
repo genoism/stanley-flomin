@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vanguard Cash Transfer redesign — Stanley Flomin</title>
+<meta name="description" content="Case study: redesigning how Vanguard clients move cash, from a hard-to-find legacy flow to a clear, reusable experience that contributed to ~$14B in new assets.">
+<meta name="author" content="Stanley Flomin">
+<link rel="canonical" href="https://genoism.github.io/stanley-flomin/vanguard-cash-transfer.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Stanley Flomin">
+<meta property="og:title" content="Vanguard Cash Transfer redesign — Stanley Flomin">
+<meta property="og:description" content="Case study: redesigning how Vanguard clients move cash, from a hard-to-find legacy flow to a clear, reusable experience that contributed to ~$14B in new assets.">
+<meta property="og:url" content="https://genoism.github.io/stanley-flomin/vanguard-cash-transfer.html">
+<meta property="og:image" content="https://genoism.github.io/stanley-flomin/assets/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f6f4ef">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="assets/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/style.css">
+<script defer src="assets/js/main.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Stanley Flomin, home"><span class="brand-mark" aria-hidden="true">SF</span><span>Stanley Flomin</span></a>
+    <nav class="nav" aria-label="Primary">
+      <a href="./#work" aria-current="page">Work</a>
+      <a href="./#about" class="hide-sm">About</a>
+      <a href="assets/files/Stanley_Flomin_Resume.pdf">Résumé</a>
+      <a href="./#contact">Contact</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <header class="cs-hero wrap">
+    <a class="back" href="./#work">← All work</a>
+    <p class="eyebrow">Vanguard · Personal investors · Web</p>
+    <h1 class="display">Rebuilding how clients move <em>cash.</em></h1>
+    <p class="lead">A redesign of Vanguard’s cash transfer experience: from a legacy flow clients struggled to find and finish, to a clear, guided experience built from reusable components other teams could adopt.</p>
+    <dl class="meta">
+      <div><dt>Role</dt><dd>UX / Product Designer, end-to-end</dd></div>
+      <div><dt>Partners</dt><dd>Product managers, engineers, UX research, global navigation and design system partners, business stakeholders</dd></div>
+      <div><dt>Scope</dt><dd>Requirements, competitive research, research planning, wireframes, prototypes, testing, component library, dev hand-off</dd></div>
+      <div><dt>Impact</dt><dd>Contributed to ~$14B in new assets; fewer money-movement support calls</dd></div>
+    </dl>
+  </header>
+
+  <div class="wrap">
+    <figure class="cover">
+      <div class="cover-inner vg">
+        <img src="assets/img/vg-after-transfer-cash.webp" width="860" height="665" alt="The redesigned ‘Transfer cash’ page. The heading ‘Select a transfer’ sits above two large options: ‘Deposit to my Vanguard account’ and ‘Withdraw from my Vanguard account’, with wire instructions under ‘Additional options’." fetchpriority="high">
+      </div>
+      <figcaption>The new “Transfer cash” entry point, as publicly visible to signed-in clients. To respect confidentiality, this case study uses only public screens and simplified, redrawn diagrams.</figcaption>
+    </figure>
+  </div>
+
+  <div class="wrap cs">
+    <nav class="toc" aria-label="On this page">
+      <p>On this page</p>
+      <ol>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#problem">Problem</a></li>
+        <li><a href="#goals">Goals</a></li>
+        <li><a href="#process">Approach</a></li>
+        <li><a href="#decisions">Key decisions</a></li>
+        <li><a href="#before-after">Before &amp; after</a></li>
+        <li><a href="#outcomes">Outcomes</a></li>
+        <li><a href="#reflection">Reflection</a></li>
+      </ol>
+    </nav>
+
+    <article class="prose">
+      <section id="overview">
+        <span class="num">01</span>
+        <h2>Overview</h2>
+        <p>Moving cash in and out of an account is one of the most common things an investor does. At Vanguard, that task ran on a legacy system. I was the UX / product designer on the redesign, working with product managers, engineers and researchers, and partnering closely with the global navigation effort and the new design system that was being stood up at the time.</p>
+        <p>Because money movement shows up inside many other journeys, the work didn’t stay contained to one flow. The components and decisions we made had a direct impact on a large number of other Vanguard experiences that include moving money.</p>
+        <div class="stats three">
+          <div><strong>~$14B</strong><span>in new assets the redesign contributed to</span></div>
+          <div><strong>Fewer calls</strong><span>more clients completed transfers without calling in</span></div>
+          <div><strong>Higher</strong><span>yearly client contributions vs. prior years on the legacy platform</span></div>
+        </div>
+      </section>
+
+      <section id="problem">
+        <span class="num">02</span>
+        <h2>The problem</h2>
+        <p>The old cash transfer flow ran on a legacy system that was difficult to use. Clients found it hard to find in the first place, and cash transfer wasn’t reachable from the global navigation. When clients couldn’t find or finish a transfer, they called in, which generated a large volume of support calls.</p>
+        <!-- FILLED: review -->
+        <p>In the legacy experience, withdrawing cash was framed as selling settlement-fund shares to a linked bank (“Sell Vanguard funds”), reached through a “Transfer money” menu inside the account holdings page. The task clients had in mind (“move my cash”) didn’t match the language or the place the product put it.</p>
+        <!-- /FILLED -->
+        <p class="pull">Clients couldn’t find it, struggled to finish it, and picked up the phone instead.</p>
+      </section>
+
+      <section id="goals">
+        <span class="num">03</span>
+        <h2>Goals</h2>
+        <!-- FILLED: review -->
+        <ul>
+          <li><strong>Findable.</strong> Make cash transfer easy to reach, including from the global navigation.</li>
+          <li><strong>Self-serve.</strong> Let clients complete a deposit or withdrawal confidently without needing to call.</li>
+          <li><strong>Reusable.</strong> Build the experience so other teams with money movement in their flows could use the same patterns and components.</li>
+          <li><strong>Measurable.</strong> Compare the new experience against the legacy one so we could see the impact on calls and contributions.</li>
+        </ul>
+        <!-- /FILLED -->
+      </section>
+
+      <section id="process">
+        <span class="num">04</span>
+        <h2>Approach</h2>
+        <!-- FILLED: review -->
+        <ol class="process" aria-label="Process overview">
+          <li><b>Discover</b><span>Stakeholder requirements, competitive analysis, legacy flow audit, technical constraints</span></li>
+          <li><b>Define</b><span>Research plan, journey map, information architecture</span></li>
+          <li><b>Design</b><span>Sketches, wireframes, prototypes, iterative usability testing</span></li>
+          <li><b>Deliver</b><span>Design system alignment, component library, hand-off, measurement</span></li>
+        </ol>
+        <!-- /FILLED -->
+
+        <h3>Discovery and stakeholder requirements</h3>
+        <p>I gathered design requirements from business stakeholders and worked with engineering early to understand our technical limitations, so the design would be ambitious but buildable.</p>
+        <!-- FILLED: review -->
+        <p>Alongside those conversations, I audited the legacy flow end to end, documenting every entry point, step and dead end, and reviewed what was driving clients to call in about money movement. That gave the team a shared picture of where the experience was breaking down before we started designing.</p>
+        <!-- /FILLED -->
+
+        <h3>Competitive analysis</h3>
+        <p>I conducted comprehensive competitive research into how other investment and financial products handle moving money.</p>
+        <!-- FILLED: review -->
+        <p>I looked at how other brokerages and banks handle deposits and withdrawals: where the task lives in their navigation, how they name it, how many steps it takes, and how they present limits, timing and review before submitting. The goal was to understand common patterns and expectations clients would bring with them, not to copy any single product.</p>
+        <!-- /FILLED -->
+
+        <h3>Research plan and usability testing</h3>
+        <p>I partnered with research to put together the research plan, and built the wireframes and prototypes we tested with clients.</p>
+        <!-- FILLED: review -->
+        <p>Testing ran iteratively: each round focused on a specific question, such as whether clients could find where to start a transfer, whether they understood the choice between depositing and withdrawing, and whether they felt confident at the review step. After each round we synthesized observations with affinity mapping, grouped them into themes, and turned those themes into specific design changes for the next iteration.</p>
+        <!-- /FILLED -->
+
+        <h3>Journey mapping and information architecture</h3>
+        <!-- FILLED: review -->
+        <p>I mapped the deposit and withdrawal journeys from the client’s point of view: where they start, what they need to know at each step, and where they were likely to give up and call. That map shaped the information architecture: a single, clearly named “Transfer cash” destination, organized around the client’s intent rather than the underlying transaction type.</p>
+        <!-- /FILLED -->
+        <p>Because cash transfer wasn’t reachable from the global navigation before, I worked with the global navigation effort to give it a proper home in the site’s structure.</p>
+
+        <h3>Sketching, wireframes and prototypes</h3>
+        <!-- FILLED: review -->
+        <p>I started with quick sketches and low-fidelity wireframes to explore the overall shape of the flow (one dense form versus a sequence of focused steps) before moving into higher-fidelity, clickable prototypes for testing.</p>
+        <!-- /FILLED -->
+        <p>The wireframes and prototypes were the main artifacts for testing with clients, and for aligning business and engineering partners on direction.</p>
+
+        <h3>Design system alignment</h3>
+        <p>The new design system was being stood up while we worked, so I partnered closely with that team to define what money movement needed from the system while balancing the direction they wanted to take it.</p>
+        <p>I also created a mini cash design-system library so other teams could use our design components and micro-frontends (MFEs) in their own experiences, instead of each rebuilding money movement from scratch.</p>
+
+        <h3>Hand-off and cross-team alignment</h3>
+        <p>I prepared hand-off material for developers and regularly presented the work to cross-functional teams so others stayed up to date on our direction. Because so many experiences touch money movement, those reviews directly influenced the direction other teams took.</p>
+        <!-- FILLED: review -->
+        <p>Hand-off covered annotated flows, component specs, and states such as empty, error and confirmation, and I stayed involved through build to answer questions and review implementation.</p>
+        <!-- /FILLED -->
+      </section>
+
+      <section id="decisions">
+        <span class="num">05</span>
+        <h2>Key decisions</h2>
+        <ol class="decisions">
+          <!-- FILLED: review -->
+          <li><strong>Name the task the way clients think about it.</strong>“Transfer cash” replaced a withdrawal framed as “Sell Vanguard funds”, so the page matches what clients came to do.</li>
+          <li><strong>Start with one clear choice.</strong>The first step asks a single question, deposit or withdraw, before anything else, which keeps the entry point calm and scannable.</li>
+          <li><strong>One step at a time.</strong>Instead of one form asking where money comes from and where it goes side by side, the flow moves through focused steps that end in a clear review before anything is submitted.</li>
+          <li><strong>Make it findable.</strong>Partnering with the global navigation effort so cash transfer could be reached from the global navigation, not buried inside account pages.</li>
+          <!-- /FILLED -->
+          <li><strong>Build once, reuse everywhere.</strong>A mini cash design-system library of components and MFEs, aligned with the new design system, so other money-movement experiences could adopt the same patterns.</li>
+          <li><strong>Ship side by side, then measure.</strong>Running the new and legacy experiences in parallel so we could compare them directly.</li>
+        </ol>
+      </section>
+
+      <section id="before-after">
+        <span class="num">06</span>
+        <h2>Before &amp; after</h2>
+        <p>The legacy path lived inside the account holdings page, behind a “Transfer money” menu, and led to a dense two-column form. The new experience starts on its own page with a single, clear choice.</p>
+      </section>
+    </article>
+  </div>
+
+  <div class="wrap">
+    <figure class="reveal" style="margin-top:0">
+      <div class="ba">
+        <div>
+          <span class="tag before">Before</span>
+          <img src="assets/img/vg-before-sell-funds.webp" width="860" height="455" alt="Legacy ‘Sell Vanguard funds’ form with two columns: ‘Where’s the money coming from?’ listing a settlement fund with percentage and ‘sell all shares’ controls, and ‘Where’s the money going?’ with a bank dropdown. Account holder name and bank details are redacted." loading="lazy">
+          <p class="shot-cap">Legacy withdrawal, framed as selling fund shares. Personal details redacted.</p>
+        </div>
+        <div>
+          <span class="tag after">After</span>
+          <img src="assets/img/vg-after-transfer-cash.webp" width="860" height="665" alt="Redesigned ‘Transfer cash’ page with two options: deposit to or withdraw from a Vanguard account." loading="lazy">
+          <p class="shot-cap">New “Transfer cash” page: one question, two clear options.</p>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="reveal">
+      <img src="assets/img/vg-before-holdings.webp" width="1293" height="719" alt="Legacy account holdings page with tabs for balances, holdings and activity. A small ‘Transfer money’ dropdown sits among other account links; arrows added by the original publisher point to it and to ‘Funds available to withdraw’." loading="lazy" style="width:100%;max-width:min(1000px,100%);margin:0 auto">
+      <figcaption style="max-width:1000px;margin:12px auto 0">Before: in the legacy site, transfers started from a small “Transfer money” menu on the holdings page. Annotations are from the original publisher (<a href="https://www.brokerage-review.com/account-fee/withdraw-money/vanguard-withdrawal-fee.aspx" rel="noopener">Brokerage Review</a>, 2022). Name redacted.</figcaption>
+    </figure>
+
+    <!-- FILLED: review -->
+    <figure class="reveal">
+      <div class="paths">
+        <div class="path">
+          <h4>Legacy path</h4>
+          <ol>
+            <li>Find the right account page</li>
+            <li>Open the “Transfer money” menu</li>
+            <li>Dense “Sell funds” form</li>
+            <li class="end">Unsure? Call support</li>
+          </ol>
+        </div>
+        <div class="path new">
+          <h4>New path</h4>
+          <ol>
+            <li>“Transfer cash” from the global navigation</li>
+            <li>Choose deposit or withdraw</li>
+            <li>Guided steps, then review</li>
+            <li class="end">Done, without calling</li>
+          </ol>
+        </div>
+      </div>
+      <figcaption>Simplified comparison of the two paths. Redrawn for this case study.</figcaption>
+    </figure>
+    <!-- /FILLED -->
+
+    <!-- FILLED: review -->
+    <figure class="reveal">
+      <div class="flow" role="img" aria-label="Simplified, redrawn diagram of the new flow in five steps: choose a transfer, choose from and to accounts, enter an amount, review, and confirmation.">
+        <ol class="flow-steps">
+          <li>
+            <div class="wf" aria-hidden="true"><i class="t"></i><i class="s"></i><div class="opt on"></div><div class="opt"></div><i class="m" style="margin-top:auto"></i><i class="s"></i></div>
+            <h4>Choose a transfer</h4><p>Deposit or withdraw</p>
+          </li>
+          <li>
+            <div class="wf" aria-hidden="true"><i class="t"></i><div class="field">From</div><div class="field">To</div><i class="m"></i><div class="btn-wf"></div></div>
+            <h4>From &amp; to</h4><p>Pick the accounts</p>
+          </li>
+          <li>
+            <div class="wf" aria-hidden="true"><i class="t"></i><div class="amt">$ 0.00</div><i class="m"></i><i class="s"></i><div class="btn-wf"></div></div>
+            <h4>Amount</h4><p>Enter how much, with limits up front</p>
+          </li>
+          <li>
+            <div class="wf" aria-hidden="true"><i class="t"></i><div class="row"><i></i><i></i></div><div class="row"><i></i><i></i></div><div class="row"><i></i><i></i></div><i class="m"></i><div class="btn-wf"></div></div>
+            <h4>Review</h4><p>Check details before submitting</p>
+          </li>
+          <li>
+            <div class="wf" aria-hidden="true"><div class="check">✓</div><i class="t" style="margin:0 auto"></i><i class="m" style="margin:0 auto"></i><i class="s" style="margin:0 auto"></i></div>
+            <h4>Confirmation</h4><p>Clear status and next steps</p>
+          </li>
+        </ol>
+      </div>
+      <figcaption>A simplified, generic redrawing of the guided flow after the first step. These are illustrative diagrams, not production screens.</figcaption>
+    </figure>
+    <!-- /FILLED -->
+  </div>
+
+  <div class="wrap cs" style="padding-top:24px">
+    <div aria-hidden="true"></div>
+    <article class="prose">
+      <section id="outcomes">
+        <span class="num">07</span>
+        <h2>Outcomes</h2>
+        <p>We ran the new and legacy experiences side by side. Clients using the new experience completed transfers without calling in at a significantly improved rate. We gauged that through the money we were no longer spending on money-movement customer service calls, which is the savings the team reported.</p>
+        <p>Yearly client contributions on the new experience were also greater than prior years’ contributions on the legacy platform. Overall, the redesign contributed to roughly <strong>$14B in new assets</strong>.</p>
+        <div class="callout">
+          <p><strong>Beyond one flow.</strong> The mini cash design-system library meant other teams with money movement in their journeys could use the same components and MFEs, extending the impact to a large number of other Vanguard experiences.</p>
+        </div>
+      </section>
+
+      <section id="reflection">
+        <span class="num">08</span>
+        <h2>Reflection</h2>
+        <!-- FILLED: review -->
+        <p>Designing alongside a design system that was still taking shape meant constantly balancing what our flow needed now with where the system was heading. Being explicit about those needs early, and contributing components back instead of building one-offs, is what let the work spread beyond a single team.</p>
+        <p>The other lesson was how much alignment is part of the design work. Presenting often to cross-functional partners kept other teams moving in the same direction, and running old and new side by side gave everyone a clear, shared way to judge whether the redesign was working.</p>
+        <!-- /FILLED -->
+      </section>
+    </article>
+  </div>
+
+  <div class="wrap">
+    <a class="next" href="pizza-hut.html">
+      <p class="eyebrow">Next case study</p>
+      <span class="h2">Pizza Hut app <span aria-hidden="true">→</span></span>
+    </a>
+  </div>
+
+<section id="contact" class="wrap" aria-labelledby="contact-title">
+  <div class="contact reveal">
+    <p class="eyebrow" style="color:#a9a59c">Contact</p>
+    <h2 id="contact-title" class="display">Let’s talk <em>design.</em></h2>
+    <p class="lead" style="color:#cfcbc2;margin-top:24px">Questions about the work, or want to compare notes on money-movement UX? I’m happy to hear from you.</p>
+    <div class="contact-links">
+      <a class="btn primary" href="mailto:stanley.flomin@gmail.com">stanley.flomin@gmail.com</a>
+      <a class="btn" href="https://www.linkedin.com/in/sflomin/" rel="noopener">LinkedIn ↗</a>
+      <a class="btn" href="assets/files/Stanley_Flomin_Resume.pdf">Download résumé (PDF)</a>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© <span id="year">2026</span> Stanley Flomin</span>
+    <span><a href="mailto:stanley.flomin@gmail.com">stanley.flomin@gmail.com</a> · <a href="https://www.linkedin.com/in/sflomin/" rel="noopener">LinkedIn</a></span>
+  </div>
+</footer>
+</body>
+</html>
