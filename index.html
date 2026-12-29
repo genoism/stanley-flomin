@@ -24,6 +24,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/lively.css">
 <script defer src="assets/js/main.js"></script>
 </head>
 <body>
@@ -55,8 +56,15 @@
 
   <div class="wrap">
     <div class="clients reveal" aria-label="Companies and clients">
-      <span>Designed for</span>
-      <strong>Vanguard</strong><strong>TD Ameritrade</strong><strong>Cognizant</strong><strong>Pizza Hut</strong><strong>Fortune 500 clients</strong>
+      <span class="clients-label">Designed for</span>
+      <div class="marquee">
+        <div class="marquee-track">
+          <div class="marquee-group"><strong>Vanguard</strong><strong>TD Ameritrade</strong><strong>Cognizant</strong><strong>Pizza Hut</strong><strong>Fortune 500 clients</strong></div>
+          <div class="marquee-group" aria-hidden="true"><strong>Vanguard</strong><strong>TD Ameritrade</strong><strong>Cognizant</strong><strong>Pizza Hut</strong><strong>Fortune 500 clients</strong></div>
+          <div class="marquee-group" aria-hidden="true"><strong>Vanguard</strong><strong>TD Ameritrade</strong><strong>Cognizant</strong><strong>Pizza Hut</strong><strong>Fortune 500 clients</strong></div>
+          <div class="marquee-group" aria-hidden="true"><strong>Vanguard</strong><strong>TD Ameritrade</strong><strong>Cognizant</strong><strong>Pizza Hut</strong><strong>Fortune 500 clients</strong></div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -119,7 +127,7 @@
 
   <section class="section wrap" aria-labelledby="xp-title" style="padding-top:0">
     <div class="section-head"><div><p class="eyebrow">Experience</p><h2 id="xp-title" class="h2">Where I’ve worked</h2></div></div>
-    <ul class="xp">
+    <ul class="xp timeline">
       <li><span class="co">Vanguard</span><span class="role">Senior UX Designer</span><span class="yr">2020 — Now</span></li>
       <li><span class="co">TD Ameritrade</span><span class="role">UX Design Specialist</span><span class="yr">2019 — 2020</span></li>
       <li><span class="co">Cognizant</span><span class="role">Senior UX/UI Designer, Fortune 500 clients</span><span class="yr">2013 — 2019</span></li>
