@@ -133,3 +133,26 @@
   .hero-orb{display:none}
 }
 html,body{overflow-x:clip}
+
+/* ══════ v3: hand-drawn ink line ══════ */
+.thread-ink{fill:var(--accent)}
+.thread-maskpath{stroke-dasharray:1;stroke-dashoffset:1}
+.thread-geom{display:none}
+
+/* ══════ v3: marker highlights ══════ */
+/* painted as a background on the phrase itself so a phrase that wraps across
+   lines gets its own marker stroke on each line (box-decoration-break: clone) */
+.hl{padding:.04em .12em;margin:0 -.12em;-webkit-box-decoration-break:clone;box-decoration-break:clone;background-repeat:no-repeat;background-position:left 58%;background-size:100% 86%}
+.hl-m{background-image:url(../hl/brush-magenta.svg);background-position:left 62%;background-size:100% 82%}
+.hl-o{background-image:url(../hl/mark-orange.svg);background-position:left 64%;background-size:100% 80%}
+.hl-a{background-image:url(../hl/brush-orange.svg);background-position:left 66%;background-size:100% 80%}
+.hl-hero{padding:.04em .08em;background-image:url(../hl/mark-magenta.svg);background-position:left 62%;background-size:100% 74%}
+.motion .hl{background-size:0% 86%;transition:background-size .85s cubic-bezier(.65,0,.35,1) .45s}
+.motion .hl-m{background-size:0% 82%}.motion .hl-o,.motion .hl-a{background-size:0% 80%}.motion .hl-hero{background-size:0% 74%}
+.motion .in .hl,.motion .hl.in,.motion .lines.in .hl,.motion .in .lines .hl{background-size:100% 86%}
+.motion .in .hl-m,.motion .lines.in .hl-m,.motion .in .lines .hl-m{background-size:100% 82%}
+.motion .in .hl-o,.motion .in .hl-a,.motion .lines.in .hl-o,.motion .lines.in .hl-a,.motion .in .lines .hl-o,.motion .in .lines .hl-a{background-size:100% 80%}
+.motion .in .hl-hero,.motion .lines.in .hl-hero,.motion .in .lines .hl-hero{background-size:100% 74%}
+.no-js .hl{background-size:100% 86%}
+@media (prefers-reduced-motion:reduce){.hl{transition:none!important}}
+

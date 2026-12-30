@@ -98,6 +98,56 @@
     });
   }
 
+  /* ---------- Marker highlights on key phrases (v3) ---------- */
+  var hlSpecs=[
+    ['.hero .lead', '13+ years', 'hl-o'],
+    ['.hero .lead', 'Vanguard, TD\u00a0Ameritrade', 'hl-m'],
+    ['.hero .lead', 'Vanguard, TD Ameritrade', 'hl-m'],
+    ['.card p', '~$14B in new assets', 'hl-o'],
+    ['.card p', 'cut support calls', 'hl-m'],
+    ['.card p', 'won the client', 'hl-o'],
+    ['.about p', 'two hackathons', 'hl-m']
+  ];
+  function wrapPhrase(scope, phrase, cls){
+    var els=document.querySelectorAll(scope);
+    for(var i=0;i<els.length;i++){
+      var el=els[i];
+      if(el.querySelector('.'+cls+'[data-p="'+phrase.length+'"]')) continue;
+      var walker=document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), n;
+      while((n=walker.nextNode())){
+        if(n.parentNode.closest && n.parentNode.closest('.hl')) continue;
+        var idx=n.textContent.indexOf(phrase);
+        if(idx<0) continue;
+        var mid=n.splitText(idx);
+        mid.splitText(phrase.length);
+        var sp=document.createElement('span');
+        sp.className='hl '+cls; sp.dataset.p=phrase.length;
+        mid.parentNode.insertBefore(sp, mid); sp.appendChild(mid);
+        return true;
+      }
+    }
+    return false;
+  }
+  hlSpecs.forEach(function(s){ wrapPhrase(s[0], s[1], s[2]); });
+  function markHighlights(){
+    var hm=document.querySelector('#hero-title em');
+    if(hm) hm.classList.add('hl','hl-hero');
+    var ah=document.querySelector('#about-title');
+    if(ah && !ah.querySelector('.hl-a')){
+      var ws=[].slice.call(ah.querySelectorAll('.wd')).filter(function(w){ return /^(Clarity|first,?)$/.test(w.textContent); });
+      if(ws.length===2 && ws[0].parentNode===ws[1].parentNode){
+        var sp=document.createElement('span'); sp.className='hl hl-a hl-m';
+        ws[0].parentNode.insertBefore(sp, ws[0]);
+        var node=ws[0];
+        while(node){ var nx=node.nextSibling; sp.appendChild(node); if(node===ws[1]) break; node=nx; }
+      } else if(ws.length===2){
+        // on narrow screens the two words can fall on different lines: mark each one
+        ws.forEach(function(w){ var s2=document.createElement('span'); s2.className='hl hl-a hl-m'; w.parentNode.insertBefore(s2, w); s2.appendChild(w); });
+      } else if(!ah.dataset.lines){ wrapPhrase('#about-title', 'Clarity first', 'hl-a hl-m'); }
+    }
+  }
+  markHighlights();
+
   /* ---------- Self-drawing SVG strokes (underline swashes) ---------- */
   var strokes=[];
   function swash(mark, color){
@@ -165,7 +215,11 @@
       M(sx, sy);
       // hero: a big loose loop that swings out to the right and comes back before diving down
       var loopTop=sy-Math.min(150, sy-hb.t-30);
-      C(sx+150, sy-10, xR+40, sy-40, xR-10, loopTop+70);
+      var exw=[].slice.call(document.querySelectorAll('.hero .display .wd')).filter(function(w){ return /^experiences/.test(w.textContent); })[0];
+      var exR=exw ? box(exw).r+26 : sx+200;
+      // leave the swash and carry on to the right along the same line, above "experiences.", then loop
+      C(sx+120, sy-4, exR-40, sy-6, exR+40, sy-10);
+      C(exR+150, sy-16, xR+40, sy-50, xR-10, loopTop+70);
       C(xR-50, loopTop-10, xR-170, loopTop+10, xR-150, loopTop+120);
       C(xR-135, loopTop+200, xR+10, loopTop+190, xR, loopTop+300);
       nodes.push({x:xR, y:loopTop+300, name:'hero'});
@@ -218,22 +272,104 @@
       L(railX2, contact.t-10);
     }
     var d=cmds.join(' ');
-    var echo=svgEl('path',{ d:d, 'class':'thread-echo', pathLength:'1' });
-    var body=svgEl('path',{ d:d, 'class':'thread-body', pathLength:'1' });
-    layer.appendChild(echo); layer.appendChild(body);
-    var tip=svgEl('circle',{ r: narrow?6:10, 'class':'thread-tip' });
-    var tipDot=svgEl('circle',{ r: narrow?2.5:4, 'class':'thread-tip-dot' });
-    var halo=svgEl('circle',{ r: narrow?16:26, 'class':'thread-halo' });
-    layer.appendChild(halo); layer.appendChild(tip); layer.appendChild(tipDot);
+    // geometry path (invisible) used for measuring progress along the route
+    var body=svgEl('path',{ d:d, 'class':'thread-geom', fill:'none', stroke:'none' });
+    layer.appendChild(body);
     var len=body.getTotalLength();
-    nodes.forEach(function(p){
-      var c=svgEl('circle',{ cx:p.x, cy:p.y, r:narrow?6:10, 'class':'thread-node' });
-      layer.appendChild(c);
-      var best=0, bd=1e9;
-      for(var sN=0;sN<=900;sN++){ var q=body.getPointAtLength(len*sN/900); var dd=(q.x-p.x)*(q.x-p.x)+(q.y-p.y)*(q.y-p.y); if(dd<bd){bd=dd; best=sN/900;} }
-      p.el=c; p.f=best;
-    });
-    thread={layer:layer, body:body, echo:echo, tip:tip, tipDot:tipDot, halo:halo, nodes:nodes, mTop:mTop, narrow:narrow, cur:0, target:0};
+    // ── Hand-drawn ink: sample the route, add a natural wobble, and build a
+    //    filled outline whose width swells and thins like a marker stroke. ──
+    var step=narrow?5:6;
+    var n=Math.max(24, Math.ceil(len/step));
+    var P=[];
+    for(var i=0;i<=n;i++){ var q=body.getPointAtLength(len*i/n); P.push([q.x,q.y]); }
+    function rnd(k){ var x=Math.sin(k*127.1+311.7)*43758.5453; return x-Math.floor(x); }
+    function noise(x,seed){
+      var i0=Math.floor(x), t=x-i0; t=t*t*(3-2*t);
+      return (rnd(i0+seed*57.3)*(1-t)+rnd(i0+1+seed*57.3)*t)*2-1;
+    }
+    var wobAmp=narrow?2.2:6.5;
+    var C=[];
+    for(var i2=0;i2<=n;i2++){
+      var pa=P[Math.max(0,i2-1)], pb=P[Math.min(n,i2+1)];
+      var tx=pb[0]-pa[0], ty=pb[1]-pa[1], tl=Math.hypot(tx,ty)||1;
+      var nx=-ty/tl, ny=tx/tl;
+      var s=i2/n*len;
+      var w=noise(s/260,1)*0.55+noise(s/110,2)*0.32+noise(s/45,8)*0.13;
+      // ease the wobble in after the start so the line leaves the swash cleanly
+      var edge=Math.min(1, s/120, (len-s)/120);
+      C.push([P[i2][0]+nx*w*wobAmp*edge, P[i2][1]+ny*w*wobAmp*edge, nx, ny, s]);
+    }
+    var wBase=narrow?5.2:10.5;
+    function widthAt(s, idx){
+      var u=s/len;
+      var v=1 + 0.24*noise(s/230,3) + 0.12*noise(s/83,4) + 0.05*noise(s/27,5);
+      // slow drift of pressure over the page
+      v *= 1 + 0.08*Math.sin(u*Math.PI*6+1.3);
+      // brush lift: occasional thin passages
+      var dip=noise(s/140,6); if(dip>0.55) v*=1-(dip-0.55)*0.55;
+      // tapered, slightly blobby ends
+      var e1=Math.min(1, s/34), e2=Math.min(1, (len-s)/46);
+      var taper=(0.28+0.72*Math.sin(e1*Math.PI/2))*(0.45+0.55*Math.sin(e2*Math.PI/2));
+      return Math.max(1.2, wBase*v*taper);
+    }
+    var Lp=[], Rp=[];
+    for(var j=0;j<=n;j++){
+      var c0=C[Math.max(0,j-1)], c1=C[Math.min(n,j+1)];
+      var dx=c1[0]-c0[0], dy=c1[1]-c0[1], dl=Math.hypot(dx,dy)||1;
+      var mx=-dy/dl, my=dx/dl;
+      var hw=widthAt(C[j][4], j)/2;
+      // rough edges: tiny independent jitter on each side
+      var jl=(rnd(j*3.1+1)-0.5)*(narrow?0.5:0.9), jr=(rnd(j*5.7+9)-0.5)*(narrow?0.5:0.9);
+      Lp.push([C[j][0]+mx*(hw+jl), C[j][1]+my*(hw+jl)]);
+      Rp.push([C[j][0]-mx*(hw-jr), C[j][1]-my*(hw-jr)]);
+    }
+    function pt(p){ return p[0].toFixed(1)+' '+p[1].toFixed(1); }
+    var ink='M '+pt(Lp[0]);
+    for(var k1=1;k1<=n;k1++) ink+=' L '+pt(Lp[k1]);
+    // rounded end cap
+    var eA=C[n], eB=C[n-1], ex=eA[0]-eB[0], ey=eA[1]-eB[1], el=Math.hypot(ex,ey)||1;
+    var capR=widthAt(len,n)/2;
+    ink+=' Q '+pt([Rp[n][0]+ex/el*capR*2.2, Rp[n][1]+ey/el*capR*2.2])+' '+pt(Rp[n]);
+    for(var k2=n-1;k2>=0;k2--) ink+=' L '+pt(Rp[k2]);
+    // rounded start cap
+    var sA=C[0], sB=C[1], sx2=sA[0]-sB[0], sy2=sA[1]-sB[1], sl=Math.hypot(sx2,sy2)||1;
+    var capS=widthAt(0,0)/2;
+    ink+=' Q '+pt([Lp[0][0]+sx2/sl*capS*2.2, Lp[0][1]+sy2/sl*capS*2.2])+' '+pt(Lp[0])+' Z';
+    // centreline of the wobbled stroke, used as the reveal mask
+    var cd='M '+pt(C[0]);
+    for(var k3=1;k3<=n;k3++) cd+=' L '+pt(C[k3]);
+    var uid='thr'+Math.round(len);
+    var defs=svgEl('defs',{});
+    var mask=svgEl('mask',{ id:uid, maskUnits:'userSpaceOnUse', x:-60, y:-60, width:mw+120, height:mh+120 });
+    var mp=svgEl('path',{ d:cd, fill:'none', stroke:'#fff', 'stroke-width':(wBase*3.2).toFixed(1), 'stroke-linecap':'round', 'stroke-linejoin':'round', pathLength:'1', 'class':'thread-maskpath' });
+    mask.appendChild(mp); defs.appendChild(mask);
+    // dry-brush grain: subtle noise that knocks small holes into the ink
+    var flt=svgEl('filter',{ id:uid+'f', x:'-2%', y:'-1%', width:'104%', height:'102%', 'color-interpolation-filters':'sRGB' });
+    var tb=svgEl('feTurbulence',{ type:'fractalNoise', baseFrequency:'0.55 0.7', numOctaves:'2', seed:'7', result:'n' });
+    var cm=svgEl('feColorMatrix',{ 'in':'n', type:'matrix', values:'0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.6 1.75', result:'a' });
+    var cp=svgEl('feComposite',{ 'in':'SourceGraphic', in2:'a', operator:'in' });
+    flt.appendChild(tb); flt.appendChild(cm); flt.appendChild(cp); defs.appendChild(flt);
+    layer.appendChild(defs);
+    // Draw the ink as short overlapping pieces, each revealed in order. A wide
+    // mask stroke would also uncover later parts of the line where it crosses
+    // itself (the hero loop), so pieces keep the reveal strictly sequential.
+    var g=svgEl('g',{ filter:'url(#'+uid+'f)' });
+    var pieces=[], chunk=narrow?3:3;
+    for(var c0=0;c0<n;c0+=chunk){
+      var c1=Math.min(n, c0+chunk);
+      var pd='M '+pt(Lp[c0]);
+      for(var a1=c0+1;a1<=c1;a1++) pd+=' L '+pt(Lp[a1]);
+      if(c1===n) pd+=' Q '+pt([Rp[n][0]+ex/el*capR*2.2, Rp[n][1]+ey/el*capR*2.2])+' '+pt(Rp[n]);
+      for(var a2=c1;a2>=c0;a2--) pd+=' L '+pt(Rp[a2]);
+      if(c0===0) pd+=' Q '+pt([Lp[0][0]+sx2/sl*capS*2.2, Lp[0][1]+sy2/sl*capS*2.2])+' '+pt(Lp[0]);
+      pd+=' Z';
+      var pc=svgEl('path',{ d:pd, 'class':'thread-ink' });
+      pc.style.display='none';
+      g.appendChild(pc);
+      pieces.push({el:pc, f:c1/n, on:false});
+    }
+    layer.appendChild(g);
+    thread={layer:layer, body:body, mask:mp, pieces:pieces, shown:0, nodes:[], mTop:mTop, narrow:narrow, cur:0, target:0};
     root.classList.add('has-thread');
   }
 
@@ -279,14 +415,9 @@
   var threadSmooth=false, introF=0;
   function drawThread(){
     if(!thread) return;
-    var f=thread.cur, L=thread.body.getTotalLength();
-    thread.body.style.strokeDashoffset=(1-f).toFixed(4);
-    thread.echo.style.strokeDashoffset=(1-f).toFixed(4);
-    var pt=thread.body.getPointAtLength(L*f);
-    [thread.tip, thread.tipDot, thread.halo].forEach(function(c){ c.setAttribute('cx', pt.x.toFixed(1)); c.setAttribute('cy', pt.y.toFixed(1)); });
-    var vis = f>0.002 && f<0.999 ? 1 : 0;
-    thread.tip.style.opacity=vis; thread.tipDot.style.opacity=vis; thread.halo.style.opacity=vis*0.9;
-    thread.nodes.forEach(function(n){ n.el.classList.toggle('on', f>=n.f-0.002); });
+    var f=thread.cur;
+    var ps=thread.pieces;
+    for(var i=0;i<ps.length;i++){ var on=ps[i].f<=f+0.0005 || (f>0.0005 && i===0); if(on!==ps[i].on){ ps[i].on=on; ps[i].el.style.display=on?'':'none'; } }
   }
   function threadLoop(){
     if(thread){
@@ -326,6 +457,7 @@
     if(!motion) return;
     if(heroEl && sy<vh*1.3){
       heroEl.style.setProperty('--hy', sy.toFixed(1)+'px');
+      if(thread){ var hh2=heroEl.offsetHeight||vh; var rel=clamp(1-sy/(hh2*0.9),0,1); rel=rel*rel*(3-2*rel); thread.layer.style.translate='0 '+(-0.55*sy*rel).toFixed(1)+'px'; }
       heroEl.style.setProperty('--ho', clamp(1-sy/(vh*0.8),0,1).toFixed(3));
       orbs.forEach(function(o,i){ o.style.setProperty('--oy', (sy*(i?0.45:0.22)).toFixed(1)+'px'); });
     }
@@ -404,8 +536,8 @@
   function layout(){ setupPin(); buildThread(); update(); }
   layout();
   var rt;
-  window.addEventListener('resize', function(){ clearTimeout(rt); rt=setTimeout(function(){ if(motion) resplit(); layout(); }, 180); }, {passive:true});
-  if(document.fonts && document.fonts.ready){ document.fonts.ready.then(function(){ if(motion){ resplit(); addSwashes(); } layout(); }); }
+  window.addEventListener('resize', function(){ clearTimeout(rt); rt=setTimeout(function(){ if(motion){ resplit(); markHighlights(); addSwashes(); } layout(); }, 180); }, {passive:true});
+  if(document.fonts && document.fonts.ready){ document.fonts.ready.then(function(){ if(motion){ resplit(); markHighlights(); addSwashes(); } else { markHighlights(); } layout(); }); }
   window.addEventListener('load', function(){ layout(); });
 
   /* ---------- Reveal on enter ---------- */
@@ -424,6 +556,8 @@
       if(e.closest('.pin-card')){ e.classList.add('in'); return; }
       io.observe(e); pending.push(e);
     });
+    // highlights in plain paragraphs (no reveal wrapper) draw in on their own
+    document.querySelectorAll('.hl').forEach(function(h){ if(!h.closest('.reveal, .lines')) io.observe(h); });
   }
 
   /* ---------- Count-up stats ---------- */
