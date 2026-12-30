@@ -279,6 +279,62 @@
     // This first stroke is the underline, directly beneath and as wide as "simple".
     M(sb.l,sy);
     C(sb.l+sb.w*.32,sy-1.5,sb.l+sb.w*.68,sy+1.5,sb.r,sy);
+    // Descend through the experience timeline, entering and leaving only
+    // through the empty horizontal gaps above and below that list.
+    var xpList=document.querySelector('.timeline');
+    var xpRows0=[].slice.call(document.querySelectorAll('.timeline li'));
+    var xpNodes=[];
+    xpRows0.forEach(function(li){
+      var r=box(li), es=getComputedStyle(li), ps=getComputedStyle(li,'::after');
+      var bt=parseFloat(es.borderTopWidth)||0,bb=parseFloat(es.borderBottomWidth)||0;
+      var pw=(parseFloat(ps.borderLeftWidth)||0)+(parseFloat(ps.borderRightWidth)||0);
+      var cw=(parseFloat(ps.width)||0)+(ps.boxSizing==='border-box'?0:pw);
+      xpNodes.push({el:li,x:r.l+(parseFloat(es.borderLeftWidth)||0)+parseFloat(ps.left)+cw/2,
+        y:r.t+bt+(r.h-bt-bb)/2,f:0});
+    });
+    var xpBox=xpList?box(xpList):null;
+    function experienceRoute(startX,startY){
+      if(!xpBox || !xpNodes.length){ L(startX,contact.t-24); return; }
+      var xpHead=document.querySelector('#xp-title').closest('.section-head');
+      var headBottom0=box(xpHead).b;
+      var enterTop=headBottom0+12, enterBottom=xpBox.t-14;
+      var first=xpNodes[0],last=xpNodes[xpNodes.length-1];
+      var tx=first.x;
+      var mid=(enterTop+enterBottom)/2;
+      var rad=Math.min(42,(enterBottom-enterTop)/2);
+      var dir=tx<startX?-1:1;
+      L(startX,mid-rad);
+      C(startX,mid-rad*.448,startX+dir*rad*.448,mid,startX+dir*rad,mid);
+      var cross=Math.abs(tx-startX);
+      C(startX+dir*cross*.35,mid-2,tx-dir*cross*.35,mid+2,tx-dir*rad,mid);
+      C(tx-dir*rad*.448,mid,tx,mid+rad*.448,tx,mid+rad);
+      for(var k=0;k<xpNodes.length;k++){
+        var nd=xpNodes[k];
+        if(k===0){ L(nd.x,nd.y); }
+        else{
+          var prev=xpNodes[k-1],dy=nd.y-prev.y;
+          C(prev.x,prev.y+dy*.33,nd.x,nd.y-dy*.33,nd.x,nd.y);
+        }
+      }
+      L(last.x,xpBox.b+12);
+      var exitTop=xpBox.b+12,exitBottom=contact.t-78;
+      if(exitBottom>exitTop+16){
+        var targetX=startX;
+        if(startX<tx) targetX=startX;
+        var emid=(exitTop+exitBottom)/2;
+        var er=Math.min(48,(exitBottom-exitTop)/2);
+        var ed=targetX<last.x?-1:1;
+        var ew=Math.abs(targetX-last.x);
+        L(last.x,emid-er);
+        C(last.x,emid-er*.448,last.x+ed*er*.448,emid,last.x+ed*er,emid);
+        C(last.x+ed*ew*.35,emid-2,targetX-ed*ew*.35,emid+2,targetX-ed*er,emid);
+        C(targetX-ed*er*.448,emid,targetX,emid+er*.448,targetX,emid+er);
+        L(targetX,contact.t-24);
+      }else{
+        L(last.x,contact.t-24);
+      }
+    }
+
     if(loopL < xR-36){
       L(loopL,sy);
       // Keep the entire loop to the right of the headline.
@@ -290,7 +346,7 @@
       C(loopL+lw*1.02,top+lh*.18,loopL+lw*.65,top,loopL+lw*.40,top+lh*.12);
       C(loopL+lw*.08,top+lh*.28,loopL+lw*.16,top+lh*.78,loopL+lw*.48,top+lh*.82);
       C(loopL+lw*.80,top+lh*.86,xR,cy+lh*.25,xR,headBottom+24);
-      L(xR,contact.t-24);
+      experienceRoute(xR,headBottom+24);
     } else {
       // If the headline leaves no room beside it, travel left through the
       // same clear gap and continue down the left outer margin.
@@ -300,7 +356,7 @@
       M(sb.r,sy);
       C(sb.r-sb.w*.32,sy-1.5,sb.l+sb.w*.32,sy+1.5,sb.l,sy);
       L(xL,sy);
-      L(xL,contact.t-24);
+      experienceRoute(xL,sy);
     }
     var d=cmds.join(' ');
     // geometry path (invisible) used for measuring progress along the route
@@ -328,6 +384,14 @@
       var w=noise(s/260,1)*0.55+noise(s/110,2)*0.32+noise(s/45,8)*0.13;
       // ease the wobble in after the start so the line leaves the swash cleanly
       var edge=Math.min(1, s/120, (len-s)/120);
+      if(xpBox){
+        var py=P[i2][1];
+        var outside=Math.max(xpBox.t-py,py-xpBox.b,0);
+        edge*=.18+.82*Math.min(1,outside/80);
+        for(var xn=0;xn<xpNodes.length;xn++){
+          edge*=Math.min(1,Math.abs(py-xpNodes[xn].y)/22);
+        }
+      }
       C.push([P[i2][0]+nx*w*wobAmp*edge, P[i2][1]+ny*w*wobAmp*edge, nx, ny, s]);
     }
     var wBase=Math.min(narrow?5.2:10.5,gutter*.22,Math.max(2,(gapBottom-gapTop)*.28));
@@ -349,6 +413,11 @@
       var dx=c1[0]-c0[0], dy=c1[1]-c0[1], dl=Math.hypot(dx,dy)||1;
       var mx=-dy/dl, my=dx/dl;
       var hw=widthAt(C[j][4], j)/2;
+      if(xpBox){
+        var wy=C[j][1],od=Math.max(xpBox.t-wy,wy-xpBox.b,0);
+        var mix=Math.min(1,od/80);
+        hw=Math.min(hw,2.6)*(1-mix)+hw*mix;
+      }
       // rough edges: tiny independent jitter on each side
       var jl=(rnd(j*3.1+1)-0.5)*(narrow?0.5:0.9), jr=(rnd(j*5.7+9)-0.5)*(narrow?0.5:0.9);
       Lp.push([C[j][0]+mx*(hw+jl), C[j][1]+my*(hw+jl)]);
@@ -402,7 +471,15 @@
     layer.appendChild(g);
     var heroEnd=0;
     for(var he=0;he<=n;he++){ if(P[he][1]>=headBottom+24 && he>n*.01){ heroEnd=he/n; break; } }
-    thread={layer:layer, body:body, mask:mp, pieces:pieces, shown:0, nodes:[], mTop:mTop, narrow:narrow, cur:0, target:0, heroEnd:heroEnd};
+    xpNodes.forEach(function(nd){
+      var best=0,bd=Infinity;
+      for(var z=0;z<=n;z++){
+        var dd=Math.abs(C[z][0]-nd.x)+Math.abs(C[z][1]-nd.y);
+        if(dd<bd){bd=dd;best=z;}
+      }
+      nd.f=best/n;
+    });
+    thread={xpNodes:xpNodes,layer:layer, body:body, mask:mp, pieces:pieces, shown:0, nodes:[], mTop:mTop, narrow:narrow, cur:0, target:0, heroEnd:heroEnd};
     root.classList.add('has-thread');
   }
 
@@ -451,6 +528,7 @@
     var f=thread.cur;
     var ps=thread.pieces;
     for(var i=0;i<ps.length;i++){ var on=ps[i].f<=f+0.0005 || (f>0.0005 && i===0); if(on!==ps[i].on){ ps[i].on=on; ps[i].el.style.display=on?'':'none'; } }
+    (thread.xpNodes||[]).forEach(function(nd){ nd.el.classList.toggle('thread-lit',f>=nd.f); });
   }
   function threadLoop(){
     if(thread){
@@ -539,6 +617,16 @@
       var active=t>0.5?1:0;
       pin.cards.forEach(function(c,i){ c.inert = i!==active; if(i!==active) c.setAttribute('aria-hidden','true'); else c.removeAttribute('aria-hidden'); });
       pin.dots.forEach(function(d,i){ d.classList.toggle('on', i===active); });
+      var dotGroup=pin.dots[0] && pin.dots[0].parentElement;
+      if(dotGroup){
+        var sr=pin.stick.getBoundingClientRect();
+        var dr=dotGroup.getBoundingClientRect();
+        var headerBottom=h?h.getBoundingClientRect().bottom:0;
+        // Only show the indicator while all of it is beside the visible stack
+        // and clear of the sticky navigation.
+        var clear=sr.width>0 && sr.left>=32 && dr.top>=headerBottom+8 && dr.bottom<=vh-8;
+        dotGroup.classList.toggle('dots-clear',!!clear);
+      }
     }
     px.forEach(function(img){
       var host=img.closest('.pin-card') && pin ? img.closest('.card-media') : (img.parentElement||img);

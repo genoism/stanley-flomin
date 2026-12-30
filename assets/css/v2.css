@@ -41,7 +41,11 @@
 .has-pin .pin-card{position:absolute;inset:0;height:100%;will-change:transform,opacity;transform-style:preserve-3d}
 .has-pin .pin-card .card-media{min-height:0;height:100%}
 .has-pin .pin-card:nth-child(2){box-shadow:0 -30px 80px -40px rgba(20,20,20,.45)}
-.pin-dots{position:absolute;right:max(8px,calc((100vw - var(--wrap))/2 - 26px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:3}
+.pin-dots{--dot-gutter:max(32px,calc((100vw - var(--wrap))/2 + 32px));position:absolute;left:calc(-1 * min(48px,var(--dot-gutter)/2) - 4px);right:auto;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;z-index:3;pointer-events:none;visibility:hidden}
+.has-pin .pin-dots.dots-clear{visibility:visible}
+@media (max-width:1099px){.has-thread .pin-dots{--dot-gutter:40px}}
+@media (max-width:999px){.pin-dots{display:none}}
+.has-pin .pin-stick{overflow:visible;clip-path:inset(0 -100vw 0 -100vw)}
 .pin-dots span{width:8px;height:8px;border-radius:50%;background:#cfc9bd;transition:background .3s,transform .3s}
 .pin-dots span.on{background:var(--accent);transform:scale(1.4)}
 .has-pin .pin-card.reveal .card-media{clip-path:none!important}
@@ -179,3 +183,30 @@ html,body{overflow-x:clip}
   #hero-title .hero-underlined{padding-bottom:.52em}
 }
 .swash.swash-attached:not(.drawn){visibility:hidden}
+
+/* v5: room for the hand-drawn line to enter the experience timeline. */
+.motion #main .timeline{margin-top:clamp(64px,5.5vw,88px)}
+@media (max-width:700px){
+ .motion #main .timeline li{padding-left:64px}
+ .motion #main .timeline li:hover{padding-left:68px}
+ .motion #main .timeline li::after{left:34px}
+}
+.has-thread .timeline li.thread-lit::after,
+.has-thread .timeline li.thread-lit:hover::after{background:var(--accent);border-color:var(--accent)}
+
+/* Keep case-study numbers with the card text instead of over its imagery. */
+.work .card::before{display:none}
+.work .card .card-body{position:relative}
+.work .card .card-body::before{content:counter(cs,decimal-leading-zero);position:absolute;top:44px;right:28px;width:36px;box-sizing:border-box;text-align:center;font:400 15px/1 var(--sans);letter-spacing:.06em;color:var(--ink);background:rgba(255,255,255,.78);border:1px solid rgba(20,20,20,.08);border-radius:999px;padding:6px 0}
+.work .card .card-body > .eyebrow:first-child{padding-right:48px}
+@media (max-width:900px){
+ .work .card .card-body::before{top:26px;right:24px}
+}
+.site-header{background:var(--bg)}
+
+/* Optically center the SF monogram in the navigation circle. */
+.brand-mark{display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:1;padding:0;text-align:center}
+.brand-letters{display:block;line-height:1;margin:0;padding:0;font:inherit;transform:translateY(1.375px)}
+@supports ((text-box:trim-both cap alphabetic) or (-webkit-text-box:trim-both cap alphabetic)){
+ .brand-letters{text-box:trim-both cap alphabetic;-webkit-text-box:trim-both cap alphabetic;transform:none}
+}
