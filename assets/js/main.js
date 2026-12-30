@@ -149,6 +149,11 @@
   markHighlights();
 
   var isHome=!!document.querySelector('.hero .display') && !!document.querySelector('.work');
+  if(reduce && isHome){
+    root.classList.add('static-thread');
+    var stillHero=document.querySelector('.hero .display');
+    splitLines(stillHero);stillHero.classList.add('in');
+  }
   /* ---------- Self-drawing SVG strokes (underline swashes) ---------- */
   var strokes=[];
   function swash(mark, color){
@@ -176,6 +181,11 @@
     strokes.push({host:host, path:p});
   }
   function addSwashes(){
+    if(reduce && isHome){
+      var stillMark=document.querySelector('.hero .display .mark');
+      if(stillMark){stillMark.closest('.ln').classList.add('hero-underlined');stillMark.classList.add('has-hero-thread');}
+      return;
+    }
     if(!motion) return;
     document.querySelectorAll('.hero .display').forEach(function(hh){
       var mark=hh.querySelector('.mark');
@@ -193,7 +203,7 @@
   /* ---------- The thread: scroll-drawn line down the home page ---------- */
   var thread=null;
   function buildThread(){
-    if(!isHome || !motion || !main) return;
+    if(!isHome || (!motion && !reduce) || !main) return;
     if(thread){ thread.layer.remove(); thread=null; }
     var narrow=window.innerWidth<1100;
     var layer=svgEl('svg',{ 'class':'thread-layer', 'aria-hidden':'true', focusable:'false' });
@@ -471,6 +481,158 @@
     layer.appendChild(g);
     var heroEnd=0;
     for(var he=0;he<=n;he++){ if(P[he][1]>=headBottom+24 && he>n*.01){ heroEnd=he/n; break; } }
+    var tangle=null;
+    if(!reduce && loopL<xR-36 && heroEnd>0){
+      var te=Math.min(n,Math.ceil(heroEnd*n/chunk-0.00001)*chunk);
+      // Snap the join to an existing ink-piece boundary.
+      heroEnd=te/n;
+      var targetRaw=C.slice(0,te+1).map(function(c,ix){
+        var a=C[Math.max(0,ix-1)],b=C[Math.min(n,ix+1)];
+        var dx=b[0]-a[0],dy=b[1]-a[1],dl=Math.hypot(dx,dy)||1;
+        var nx=-dy/dl,ny=dx/dl;
+        return [c[0],c[1],(Lp[ix][0]-c[0])*nx+(Lp[ix][1]-c[1])*ny];
+      });
+      function resampleMorph(points,count){
+        var acc=[0],out=[],j=0;
+        for(var i=1;i<points.length;i++)acc.push(acc[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
+        var total=acc[acc.length-1]||1;
+        for(var k=0;k<count;k++){
+          var at=total*k/(count-1);
+          while(j<points.length-2 && acc[j+1]<at)j++;
+          var seg=acc[j+1]-acc[j],v=seg?(at-acc[j])/seg:0;
+          var p=points[j],q=points[j+1];
+          out.push([p[0]+(q[0]-p[0])*v,p[1]+(q[1]-p[1])*v,(p[2]||0)+((q[2]||0)-(p[2]||0))*v]);
+        }
+        return out;
+      }
+      var count=W<600?300:480;
+      var finalPts=resampleMorph(targetRaw,count);
+      var tl=loopL+(narrow?5:16);
+      var tr=Math.min(W-(narrow?16:36),xR-(narrow?2:8));
+      var tt=Math.max(hb.t+16,headTop+(narrow?2:10));
+      var simpleInk=glyph(simpleWord);
+      var tb=Math.min(sy-(narrow?22:44),simpleInk.t+(simpleInk.b-simpleInk.t)*.48);
+      var tw=tr-tl,th=tb-tt;
+      var maxW=Math.min(tw,th*1.16);
+      var maxH=Math.min(th,maxW*1.35);
+      if(W<600){maxH=Math.min(th,maxW*1.65);}
+      var tcx=(tl+tr)/2,tcy=tt+maxH/2;
+      var raw=[],turns=W<600?6.5:(narrow?8.5:11.5);
+      for(var ri=0;ri<=1600;ri++){
+        var u=ri/1600,ang=u*turns*Math.PI*2+Math.PI*.85;
+        var rad=.79+.12*Math.sin(u*Math.PI*5.0+.6)+.08*Math.cos(u*Math.PI*9.0);
+        var xx=Math.cos(ang)*rad+.16*Math.sin(u*Math.PI*7.0+1.1);
+        var yy=Math.sin(ang+1.15*Math.sin(u*Math.PI*3.0+.4))*rad+.15*Math.cos(u*Math.PI*5.0);
+        // Loose ends make the knot look like one continuously drawn strand.
+        xx+=.06*noise(u*12,11);yy+=.06*noise(u*12,15);
+        raw.push([xx,yy,0]);
+      }
+      var minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+      raw.forEach(function(p){minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);});
+      raw.forEach(function(p){
+        p[0]=tcx+((p[0]-minX)/(maxX-minX)-.5)*maxW;
+        p[1]=tcy+((p[1]-minY)/(maxH>0?maxY-minY:1)-.5)*maxH;
+      });
+      var knotPts=resampleMorph(raw,count);
+      var boundary=headRight+(narrow?8:14);
+      var morphFilter=svgEl('filter',{id:uid+'mf',filterUnits:'userSpaceOnUse',x:0,y:Math.max(0,headTop-40),width:mw,height:Math.max(100,C[te][1]-headTop+120),'color-interpolation-filters':'sRGB'});
+      morphFilter.appendChild(svgEl('feTurbulence',{type:'fractalNoise',baseFrequency:'0.55 0.7',numOctaves:'2',seed:'7',result:'n'}));
+      [cm,cp].forEach(function(el){morphFilter.appendChild(el.cloneNode(true));});
+      defs.appendChild(morphFilter);
+      var mg=svgEl('g',{filter:'url(#'+uid+'mf)','class':'thread-morph-group'});
+      var morphPath=svgEl('path',{d:'', 'class':'thread-ink thread-morph',fill:'var(--accent)'});
+      mg.appendChild(morphPath);layer.appendChild(mg);
+
+      var underlineDoc=mTop+sy;
+      var headerH=h?h.offsetHeight:0;
+      var range=clamp((underlineDoc-headerH-110)*.72,155,380);
+      tangle={path:morphPath,group:mg,end:te,endF:te/n,cur:0,target:0,range:range,last:-1,lastTime:-1,idle:-1};
+      var knotWidth=W<600?Math.min(1.25,Math.max(.85,maxW/75)):(narrow?1.65:2.15);
+      function sm(v){v=clamp(v,0,1);return v*v*(3-2*v);}
+      // Every left-bound point reaches the clear underline corridor before
+      // crossing left of the headline. Right-bound points stay to its right.
+      var routes=finalPts.map(function(B,ix){
+        var A=knotPts[ix],K;
+        var down=[A[0],B[1]];
+        down[0]=boundary+Math.max(3,(A[0]-boundary)*.42);
+        if(B[0]<boundary){
+          K=down;
+        }else{
+          var blend=sm((B[0]-boundary)/Math.max(45,(xR-boundary)*.4));
+          var direct=[A[0]+(B[0]-A[0])*.48,A[1]+(B[1]-A[1])*.48];
+          K=[down[0]+(direct[0]-down[0])*blend,down[1]+(direct[1]-down[1])*blend];
+        }
+        K[0]=Math.max(boundary,K[0]);
+        var sp=.5;
+        var midV=[(B[0]-K[0])/(1-sp),0];
+        if(B[0]>=boundary){
+          var br=sm((B[0]-boundary)/Math.max(45,(xR-boundary)*.4));
+          midV[1]=(B[1]-A[1])*.65*br;
+        }
+        var startV=[(K[0]-A[0])*1.3,(K[1]-A[1])*1.2];
+        var endV=[(B[0]-K[0])/(1-sp),B[0]<boundary?0:(B[1]-K[1])*1.4];
+        var c1=[A[0]+startV[0]*sp/3,A[1]+startV[1]*sp/3];
+        var c2=[K[0]-midV[0]*sp/3,K[1]-midV[1]*sp/3];
+        var c3=[K[0]+midV[0]*(1-sp)/3,K[1]+midV[1]*(1-sp)/3];
+        var c4=[B[0]-endV[0]*(1-sp)/3,B[1]-endV[1]*(1-sp)/3];
+        c1[0]=Math.max(boundary,c1[0]);c2[0]=Math.max(boundary,c2[0]);c3[0]=Math.max(boundary,c3[0]);
+        if(B[0]>=boundary)c4[0]=Math.max(boundary,c4[0]);
+        return [A,c1,c2,K,c3,c4,B];
+      });
+      function cubic(a,b,c,d,t){
+        var z=1-t;
+        return z*z*z*a+3*z*z*t*b+3*z*t*t*c+t*t*t*d;
+      }
+      var current=[];
+      for(var ci=0;ci<count;ci++)current.push([0,0,0]);
+      tangle.render=function(time,force){
+        var p=tangle.cur;
+        var done=p>=1;
+        var hi=sm((p-.76)/.24);
+        var hs=(hi*100).toFixed(1)+'% 68%';
+        if(simple.style.backgroundSize!==hs)simple.style.backgroundSize=hs;
+        if(done){
+          if(tangle.last!==1){mg.style.display='none';layer.setAttribute('data-untie','1.000');}
+          tangle.last=1;return;
+        }
+        mg.style.display='';
+                // Pull the leading end out of the knot first; the remaining loops
+        // loosen and follow it along the same clear route.
+        for(var i=0;i<count;i++){
+          var u=i/(count-1),delay=.12*u;
+          var lp=clamp((p-delay)/(1-delay),0,1);
+          lp=lp*lp*(3-2*lp);
+          var r=routes[i],a,b,c,d,v;
+          if(lp<.5){a=r[0];b=r[1];c=r[2];d=r[3];v=lp*2;}
+          else{a=r[3];b=r[4];c=r[5];d=r[6];v=(lp-.5)*2;}
+          var x=cubic(a[0],b[0],c[0],d[0],v),y=cubic(a[1],b[1],c[1],d[1],v);
+          var idle=(1-lp)*(1-lp)*(W<600?.65:2.4);
+          x+=idle*Math.sin(time*.00125+u*Math.PI*4);
+          y+=idle*Math.cos(time*.00105+u*Math.PI*6);
+          var fw=Math.max(.65,finalPts[i][2]);
+          var iw=knotWidth*(1+.22*Math.sin(u*23+1)+.12*Math.sin(u*61));
+                    var w=iw+(fw-iw)*lp;
+          current[i][0]=x;current[i][1]=y;current[i][2]=w;
+        }
+        var left='M ',right=new Array(count);
+        for(var j=0;j<count;j++){
+          var c0=current[Math.max(0,j-1)],c1p=current[Math.min(count-1,j+1)],cc=current[j];
+          var dx=c1p[0]-c0[0],dy=c1p[1]-c0[1],dl=Math.hypot(dx,dy)||1;
+          var nx=-dy/dl,ny=dx/dl;
+          var rough=(rnd(j*3.1+1)-.5)*(W<600?.22:.55);
+          var hw=cc[2]+rough;
+          left+=(j?' L ':'')+ (cc[0]+nx*hw).toFixed(1)+' '+(cc[1]+ny*hw).toFixed(1);
+          right[j]=(cc[0]-nx*hw).toFixed(1)+' '+(cc[1]-ny*hw).toFixed(1);
+        }
+        for(var k=count-1;k>=0;k--)left+=' L '+right[k];
+        morphPath.setAttribute('d',left+' Z');
+        tangle.last=p;
+        layer.setAttribute('data-untie',p.toFixed(3));
+      };
+      simple.classList.add('tangle-highlight');
+      layer.setAttribute('data-untie-range',range.toFixed(1));
+      layer.setAttribute('data-untie-end',(mTop+C[te][1]).toFixed(1));
+    }
     xpNodes.forEach(function(nd){
       var best=0,bd=Infinity;
       for(var z=0;z<=n;z++){
@@ -479,7 +641,7 @@
       }
       nd.f=best/n;
     });
-    thread={xpNodes:xpNodes,layer:layer, body:body, mask:mp, pieces:pieces, shown:0, nodes:[], mTop:mTop, narrow:narrow, cur:0, target:0, heroEnd:heroEnd};
+    thread={tangle:tangle,xpNodes:xpNodes,layer:layer, body:body, mask:mp, pieces:pieces, shown:0, nodes:[], mTop:mTop, narrow:narrow, cur:0, target:0, heroEnd:heroEnd};
     root.classList.add('has-thread');
   }
 
@@ -528,9 +690,28 @@
     var f=thread.cur;
     var ps=thread.pieces;
     for(var i=0;i<ps.length;i++){ var on=ps[i].f<=f+0.0005 || (f>0.0005 && i===0); if(on!==ps[i].on){ ps[i].on=on; ps[i].el.style.display=on?'':'none'; } }
+    if(thread.tangle && thread.tangle.cur<1){
+      for(var ti=0;ti<ps.length;ti++){if(ps[ti].on){ps[ti].on=false;ps[ti].el.style.display='none';}}
+    }
     (thread.xpNodes||[]).forEach(function(nd){ nd.el.classList.toggle('thread-lit',f>=nd.f); });
   }
-  function threadLoop(){
+  var lastThreadTime=0;
+  function threadLoop(now){
+    now=now||performance.now();
+    var dt=lastThreadTime?Math.min(64,now-lastThreadTime):16.67;
+    lastThreadTime=now;
+    if(thread && thread.tangle){
+      var tg=thread.tangle,diff=tg.target-tg.cur;
+      var changed=false;
+      if(Math.abs(diff)>.0008){tg.cur+=diff*(1-Math.exp(-dt/85));changed=true;}
+      else if(diff!==0){tg.cur=tg.target;changed=true;}
+      var visible=window.scrollY<thread.mTop+tg.range+window.innerHeight;
+      var idleDue=tg.cur<1 && visible && !document.hidden && now-tg.idle>=32;
+      if(changed || idleDue){
+        tg.idle=now;tg.render(now);
+        if(changed)drawThread();
+      }
+    }
     if(thread){
       var d=thread.target-thread.cur;
       if(Math.abs(d)>0.00015){ thread.cur+=d*0.11; drawThread(); }
@@ -565,7 +746,17 @@
     if(h) h.classList.toggle('scrolled', sy>8);
     var max=root.scrollHeight-vh;
     fill.style.setProperty('--sp', max>0 ? Math.min(1, sy/max).toFixed(4) : 0);
-    if(!motion) return;
+    if(!motion){
+      if(thread && reduce){
+        thread.cur=thread.target=1;
+        drawThread();
+        if(h){
+          var stillCut=Math.max(0,h.getBoundingClientRect().bottom-thread.layer.getBoundingClientRect().top);
+          thread.layer.style.clipPath='inset('+stillCut.toFixed(1)+'px 0 0 0)';
+        }
+      }
+      return;
+    }
     if(heroEl && sy<vh*1.3){
       orbs.forEach(function(o,i){ o.style.setProperty('--oy', (sy*(i?0.45:0.22)).toFixed(1)+'px'); });
     }
@@ -592,7 +783,15 @@
       }
       if(sy>=max-4) hi=1;
       // intro: draw the first stretch of thread out of the swash on load
-      hi=Math.max(hi, introF*(thread.heroEnd||0.08));
+      if(thread.tangle){
+        var tp=thread.tangle;
+        tp.target=clamp(sy/tp.range,0,1);
+        if(!tp.ready){tp.cur=tp.target;tp.ready=true;tp.render(performance.now());}
+        if(sy>=tp.range)hi=Math.max(hi,tp.endF);
+        else hi=0;
+      }else{
+        hi=Math.max(hi, introF*(thread.heroEnd||0.08));
+      }
       thread.target=clamp(hi,0,1);
       if(!threadSmooth) thread.cur=thread.target;
       drawThread();
@@ -659,8 +858,8 @@
   function layout(){ setupPin(); buildThread(); update(); }
   layout();
   var rt;
-  window.addEventListener('resize', function(){ clearTimeout(rt); rt=setTimeout(function(){ if(motion){ resplit(); markHighlights(); addSwashes(); } layout(); }, 180); }, {passive:true});
-  if(document.fonts && document.fonts.ready){ document.fonts.ready.then(function(){ if(motion){ resplit(); markHighlights(); addSwashes(); } else { markHighlights(); } layout(); }); }
+  window.addEventListener('resize', function(){ clearTimeout(rt); rt=setTimeout(function(){ if(motion || (reduce && isHome)){ resplit(); markHighlights(); addSwashes(); } layout(); }, 180); }, {passive:true});
+  if(document.fonts && document.fonts.ready){ document.fonts.ready.then(function(){ if(motion || (reduce && isHome)){ resplit(); markHighlights(); addSwashes(); } else { markHighlights(); } layout(); }); }
   window.addEventListener('load', function(){ layout(); });
   if(isHome && motion && window.ResizeObserver){
     var observedHeight=main.offsetHeight, observedWidth=main.offsetWidth, layoutTimer;

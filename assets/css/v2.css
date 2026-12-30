@@ -171,7 +171,7 @@ html,body{overflow-x:clip}
   .has-thread #main .wrap{padding-left:28px;padding-right:28px}
 }
 @media (max-width:420px){
-  .motion #hero-title{font-size:min(48px,11vw)}
+  :is(.motion,.static-thread) #hero-title{font-size:min(48px,11vw)}
 }
 .thread-layer{translate:none;transform:none}
 .hl{background-origin:padding-box}
@@ -185,11 +185,11 @@ html,body{overflow-x:clip}
 .swash.swash-attached:not(.drawn){visibility:hidden}
 
 /* v5: room for the hand-drawn line to enter the experience timeline. */
-.motion #main .timeline{margin-top:clamp(64px,5.5vw,88px)}
+:is(.motion,.static-thread) #main .timeline{margin-top:clamp(64px,5.5vw,88px)}
 @media (max-width:700px){
- .motion #main .timeline li{padding-left:64px}
- .motion #main .timeline li:hover{padding-left:68px}
- .motion #main .timeline li::after{left:34px}
+ :is(.motion,.static-thread) #main .timeline li{padding-left:64px}
+ :is(.motion,.static-thread) #main .timeline li:hover{padding-left:68px}
+ :is(.motion,.static-thread) #main .timeline li::after{left:34px}
 }
 .has-thread .timeline li.thread-lit::after,
 .has-thread .timeline li.thread-lit:hover::after{background:var(--accent);border-color:var(--accent)}
@@ -210,3 +210,11 @@ html,body{overflow-x:clip}
 @supports ((text-box:trim-both cap alphabetic) or (-webkit-text-box:trim-both cap alphabetic)){
  .brand-letters{text-box:trim-both cap alphabetic;-webkit-text-box:trim-both cap alphabetic;transform:none}
 }
+
+/* The hero highlight draws in as the knotted line settles under "simple". */
+.motion #hero-title .hl-hero.tangle-highlight{transition:none;background-size:0% 68%}
+@media (prefers-reduced-motion:reduce){
+ .static-thread .thread-layer{display:block}
+}
+.static-thread .timeline::after{display:none}
+.static-thread .hero > :not(.hero-orb){position:relative;z-index:1}
