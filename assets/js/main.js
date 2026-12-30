@@ -183,7 +183,7 @@
   function addSwashes(){
     if(reduce && isHome){
       var stillMark=document.querySelector('.hero .display .mark');
-      if(stillMark){stillMark.closest('.ln').classList.add('hero-underlined');stillMark.classList.add('has-hero-thread');}
+      if(stillMark){stillMark.classList.add('has-hero-thread');}
       return;
     }
     if(!motion) return;
@@ -191,7 +191,7 @@
       var mark=hh.querySelector('.mark');
       if(isHome){
         var previous=hh.querySelector(':scope > .swash'); if(previous) previous.remove();
-        if(mark && mark.closest('.ln')) mark.closest('.ln').classList.add('hero-underlined');
+
         if(mark) mark.classList.add('has-hero-thread');
       } else { swash(mark, 'var(--accent)'); }
     });
@@ -202,6 +202,7 @@
 
   /* ---------- The thread: scroll-drawn line down the home page ---------- */
   var thread=null;
+  var stringDrawStart=window.scrollY>40?-1:null;
   function buildThread(){
     if(!isHome || (!motion && !reduce) || !main) return;
     if(thread){ thread.layer.remove(); thread=null; }
@@ -286,9 +287,6 @@
     var clearance=narrow?14:26;
     var loopL=headRight+clearance;
 
-    // This first stroke is the underline, directly beneath and as wide as "simple".
-    M(sb.l,sy);
-    C(sb.l+sb.w*.32,sy-1.5,sb.l+sb.w*.68,sy+1.5,sb.r,sy);
     // Descend through the experience timeline, entering and leaving only
     // through the empty horizontal gaps above and below that list.
     var xpList=document.querySelector('.timeline');
@@ -345,28 +343,49 @@
       }
     }
 
-    if(loopL < xR-36){
-      L(loopL,sy);
-      // Keep the entire loop to the right of the headline.
-      var lw=xR-loopL;
-      var lh=Math.min(headBottom-headTop,narrow?150:280);
-      var top=Math.max(headTop,hb.t+20);
-      var cy=top+lh*.5;
-      C(loopL+lw*.35,sy,loopL+lw*.65,top+lh*.9,loopL+lw*.86,top+lh*.55);
-      C(loopL+lw*1.02,top+lh*.18,loopL+lw*.65,top,loopL+lw*.40,top+lh*.12);
-      C(loopL+lw*.08,top+lh*.28,loopL+lw*.16,top+lh*.78,loopL+lw*.48,top+lh*.82);
-      C(loopL+lw*.80,top+lh*.86,xR,cy+lh*.25,xR,headBottom+24);
-      experienceRoute(xR,headBottom+24);
-    } else {
-      // If the headline leaves no room beside it, travel left through the
-      // same clear gap and continue down the left outer margin.
-      cmds=[];
-      var xL=Math.min(gutterL/2,42);
-      var endGap=(hb.b+clients.t)/2;
-      M(sb.r,sy);
-      C(sb.r-sb.w*.32,sy-1.5,sb.l+sb.w*.32,sy+1.5,sb.l,sy);
-      L(xL,sy);
-      experienceRoute(xL,sy);
+    // The final line starts to the right of the headline; "simple" has only its highlight.
+    var knot=null;
+    if(loopL<xR-24){
+      var kl=loopL+(narrow?5:18);
+      var kr=Math.min(W-(narrow?16:36),xR-(narrow?1:8));
+      var kt=Math.max(hb.t+16,headTop+(narrow?8:30));
+      var kw=Math.min(kr-kl,W<600?100:(narrow?250:330));
+      var kh=kw*(W<600?1.35:.90);
+      var kcx=(kl+kr)/2,kcy=kt+kh/2;
+      // An open, crossing knot. Its free end hangs down, ready to be pulled.
+      var controls=[
+        [18,40],[4,20],[24,2],[52,12],[62,42],[42,72],[12,78],[0,58],
+        [20,38],[58,30],[90,8],[100,32],[78,60],[46,88],[25,62],
+        [40,22],[72,16],[92,40],[78,76],[62,100],[62,118]
+      ];
+      var ext=[controls[0]].concat(controls,[controls[controls.length-1]]),rawKnot=[];
+      for(var ki=1;ki<ext.length-2;ki++){
+        for(var kj=0;kj<32;kj++){
+          var t=kj/32,ptK=[0,0];
+          for(var axis=0;axis<2;axis++){
+            var p0=ext[ki-1][axis],p1=ext[ki][axis],p2=ext[ki+1][axis],p3=ext[ki+2][axis];
+            ptK[axis]=.5*(2*p1+(-p0+p2)*t+(2*p0-5*p1+4*p2-p3)*t*t+(-p0+3*p1-3*p2+p3)*t*t*t);
+          }
+          rawKnot.push(ptK);
+        }
+      }
+      rawKnot.push(controls[controls.length-1].slice());
+      var kminX=Infinity,kmaxX=-Infinity,kminY=Infinity,kmaxY=-Infinity;
+      rawKnot.forEach(function(p){kminX=Math.min(kminX,p[0]);kmaxX=Math.max(kmaxX,p[0]);kminY=Math.min(kminY,p[1]);kmaxY=Math.max(kmaxY,p[1]);});
+      rawKnot.forEach(function(p){
+        p[0]=kcx+((p[0]-kminX)/(kmaxX-kminX)-.5)*kw;
+        p[1]=kcy+((p[1]-kminY)/(kmaxY-kminY)-.5)*kh;
+      });
+      var exitK=rawKnot[rawKnot.length-1];
+      knot={points:rawKnot,exit:[exitK[0],exitK[1]]};
+      M(exitK[0],exitK[1]);
+      var descendK=Math.max(exitK[1]+(W<600?110:300),headBottom+24);
+      var kd=descendK-exitK[1];
+      C(exitK[0],exitK[1]+kd*.4,xR,descendK-kd*.4,xR,descendK);
+      experienceRoute(xR,descendK);
+    }else{
+      M(xR,headTop+20);
+      experienceRoute(xR,headTop+20);
     }
     var d=cmds.join(' ');
     // geometry path (invisible) used for measuring progress along the route
@@ -384,7 +403,7 @@
       var i0=Math.floor(x), t=x-i0; t=t*t*(3-2*t);
       return (rnd(i0+seed*57.3)*(1-t)+rnd(i0+1+seed*57.3)*t)*2-1;
     }
-    var wobAmp=Math.min(narrow?2.2:6.5,gutter*.07,Math.max(.5,(gapBottom-gapTop)*.06));
+    var wobAmp=Math.min(narrow?2.2:6.5,gutter*.07);
     var C=[];
     for(var i2=0;i2<=n;i2++){
       var pa=P[Math.max(0,i2-1)], pb=P[Math.min(n,i2+1)];
@@ -404,7 +423,7 @@
       }
       C.push([P[i2][0]+nx*w*wobAmp*edge, P[i2][1]+ny*w*wobAmp*edge, nx, ny, s]);
     }
-    var wBase=Math.min(narrow?5.2:10.5,gutter*.22,Math.max(2,(gapBottom-gapTop)*.28));
+    var wBase=Math.min(W<600?3.6:(narrow?4.6:8.5),gutter*.22);
     function widthAt(s, idx){
       var u=s/len;
       var v=1 + 0.24*noise(s/230,3) + 0.12*noise(s/83,4) + 0.05*noise(s/27,5);
@@ -482,156 +501,113 @@
     var heroEnd=0;
     for(var he=0;he<=n;he++){ if(P[he][1]>=headBottom+24 && he>n*.01){ heroEnd=he/n; break; } }
     var tangle=null;
-    if(!reduce && loopL<xR-36 && heroEnd>0){
-      var te=Math.min(n,Math.ceil(heroEnd*n/chunk-0.00001)*chunk);
-      // Snap the join to an existing ink-piece boundary.
+    if(!reduce && knot){
+      function cumulative(points){
+        var a=[0];
+        for(var i=1;i<points.length;i++)a.push(a[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
+        return a;
+      }
+      function atLength(points,a,d){
+        if(d<=0)return [points[0][0],points[0][1]];
+        if(d>=a[a.length-1])return [points[points.length-1][0],points[points.length-1][1]];
+        var lo=0,hi=a.length-1;
+        while(hi-lo>1){var mid=(lo+hi)>>1;if(a[mid]<=d)lo=mid;else hi=mid;}
+        var v=(d-a[lo])/((a[hi]-a[lo])||1);
+        return [points[lo][0]+(points[hi][0]-points[lo][0])*v,points[lo][1]+(points[hi][1]-points[lo][1])*v];
+      }
+      var kp=knot.points,ka=cumulative(kp),finalA=cumulative(C);
+      var initialLength=ka[ka.length-1];
+      var te=chunk;
+      while(te+chunk<=n && finalA[te+chunk]<=initialLength)te+=chunk;
+      var stringLength=finalA[te];
+      // Match the coil to an existing boundary of the final ink, preserving length.
+      var scaleK=stringLength/initialLength;
+      kp=kp.map(function(p){return [knot.exit[0]+(p[0]-knot.exit[0])*scaleK,knot.exit[1]+(p[1]-knot.exit[1])*scaleK];});
+      ka=cumulative(kp);
       heroEnd=te/n;
-      var targetRaw=C.slice(0,te+1).map(function(c,ix){
-        var a=C[Math.max(0,ix-1)],b=C[Math.min(n,ix+1)];
-        var dx=b[0]-a[0],dy=b[1]-a[1],dl=Math.hypot(dx,dy)||1;
-        var nx=-dy/dl,ny=dx/dl;
-        return [c[0],c[1],(Lp[ix][0]-c[0])*nx+(Lp[ix][1]-c[1])*ny];
-      });
-      function resampleMorph(points,count){
-        var acc=[0],out=[],j=0;
-        for(var i=1;i<points.length;i++)acc.push(acc[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
-        var total=acc[acc.length-1]||1;
-        for(var k=0;k<count;k++){
-          var at=total*k/(count-1);
-          while(j<points.length-2 && acc[j+1]<at)j++;
-          var seg=acc[j+1]-acc[j],v=seg?(at-acc[j])/seg:0;
-          var p=points[j],q=points[j+1];
-          out.push([p[0]+(q[0]-p[0])*v,p[1]+(q[1]-p[1])*v,(p[2]||0)+((q[2]||0)-(p[2]||0))*v]);
-        }
-        return out;
-      }
-      var count=W<600?300:480;
-      var finalPts=resampleMorph(targetRaw,count);
-      var tl=loopL+(narrow?5:16);
-      var tr=Math.min(W-(narrow?16:36),xR-(narrow?2:8));
-      var tt=Math.max(hb.t+16,headTop+(narrow?2:10));
-      var simpleInk=glyph(simpleWord);
-      var tb=Math.min(sy-(narrow?22:44),simpleInk.t+(simpleInk.b-simpleInk.t)*.48);
-      var tw=tr-tl,th=tb-tt;
-      var maxW=Math.min(tw,th*1.16);
-      var maxH=Math.min(th,maxW*1.35);
-      if(W<600){maxH=Math.min(th,maxW*1.65);}
-      var tcx=(tl+tr)/2,tcy=tt+maxH/2;
-      var raw=[],turns=W<600?6.5:(narrow?8.5:11.5);
-      for(var ri=0;ri<=1600;ri++){
-        var u=ri/1600,ang=u*turns*Math.PI*2+Math.PI*.85;
-        var rad=.79+.12*Math.sin(u*Math.PI*5.0+.6)+.08*Math.cos(u*Math.PI*9.0);
-        var xx=Math.cos(ang)*rad+.16*Math.sin(u*Math.PI*7.0+1.1);
-        var yy=Math.sin(ang+1.15*Math.sin(u*Math.PI*3.0+.4))*rad+.15*Math.cos(u*Math.PI*5.0);
-        // Loose ends make the knot look like one continuously drawn strand.
-        xx+=.06*noise(u*12,11);yy+=.06*noise(u*12,15);
-        raw.push([xx,yy,0]);
-      }
-      var minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
-      raw.forEach(function(p){minX=Math.min(minX,p[0]);maxX=Math.max(maxX,p[0]);minY=Math.min(minY,p[1]);maxY=Math.max(maxY,p[1]);});
-      raw.forEach(function(p){
-        p[0]=tcx+((p[0]-minX)/(maxX-minX)-.5)*maxW;
-        p[1]=tcy+((p[1]-minY)/(maxH>0?maxY-minY:1)-.5)*maxH;
-      });
-      var knotPts=resampleMorph(raw,count);
-      var boundary=headRight+(narrow?8:14);
-      var morphFilter=svgEl('filter',{id:uid+'mf',filterUnits:'userSpaceOnUse',x:0,y:Math.max(0,headTop-40),width:mw,height:Math.max(100,C[te][1]-headTop+120),'color-interpolation-filters':'sRGB'});
-      morphFilter.appendChild(svgEl('feTurbulence',{type:'fractalNoise',baseFrequency:'0.55 0.7',numOctaves:'2',seed:'7',result:'n'}));
-      [cm,cp].forEach(function(el){morphFilter.appendChild(el.cloneNode(true));});
-      defs.appendChild(morphFilter);
-      var mg=svgEl('g',{filter:'url(#'+uid+'mf)','class':'thread-morph-group'});
-      var morphPath=svgEl('path',{d:'', 'class':'thread-ink thread-morph',fill:'var(--accent)'});
-      mg.appendChild(morphPath);layer.appendChild(mg);
 
-      var underlineDoc=mTop+sy;
+      var stringFilter=svgEl('filter',{id:uid+'sf',filterUnits:'userSpaceOnUse',x:0,y:Math.max(-20,headTop-60),width:mw,height:Math.max(100,C[te][1]-headTop+160),'color-interpolation-filters':'sRGB'});
+      stringFilter.appendChild(svgEl('feTurbulence',{type:'fractalNoise',baseFrequency:'0.55 0.7',numOctaves:'2',seed:'7',result:'n'}));
+      [cm,cp].forEach(function(el){stringFilter.appendChild(el.cloneNode(true));});
+      defs.appendChild(stringFilter);
+      var sg=svgEl('g',{filter:'url(#'+uid+'sf)','class':'thread-morph-group'});
+      var stringPath=svgEl('path',{d:'','class':'thread-ink thread-morph',fill:'var(--accent)'});
+      sg.appendChild(stringPath);layer.appendChild(sg);
+
       var headerH=h?h.offsetHeight:0;
-      var range=clamp((underlineDoc-headerH-110)*.72,155,380);
-      tangle={path:morphPath,group:mg,end:te,endF:te/n,cur:0,target:0,range:range,last:-1,lastTime:-1,idle:-1};
-      var knotWidth=W<600?Math.min(1.25,Math.max(.85,maxW/75)):(narrow?1.65:2.15);
-      function sm(v){v=clamp(v,0,1);return v*v*(3-2*v);}
-      // Every left-bound point reaches the clear underline corridor before
-      // crossing left of the headline. Right-bound points stay to its right.
-      var routes=finalPts.map(function(B,ix){
-        var A=knotPts[ix],K;
-        var down=[A[0],B[1]];
-        down[0]=boundary+Math.max(3,(A[0]-boundary)*.42);
-        if(B[0]<boundary){
-          K=down;
-        }else{
-          var blend=sm((B[0]-boundary)/Math.max(45,(xR-boundary)*.4));
-          var direct=[A[0]+(B[0]-A[0])*.48,A[1]+(B[1]-A[1])*.48];
-          K=[down[0]+(direct[0]-down[0])*blend,down[1]+(direct[1]-down[1])*blend];
-        }
-        K[0]=Math.max(boundary,K[0]);
-        var sp=.5;
-        var midV=[(B[0]-K[0])/(1-sp),0];
-        if(B[0]>=boundary){
-          var br=sm((B[0]-boundary)/Math.max(45,(xR-boundary)*.4));
-          midV[1]=(B[1]-A[1])*.65*br;
-        }
-        var startV=[(K[0]-A[0])*1.3,(K[1]-A[1])*1.2];
-        var endV=[(B[0]-K[0])/(1-sp),B[0]<boundary?0:(B[1]-K[1])*1.4];
-        var c1=[A[0]+startV[0]*sp/3,A[1]+startV[1]*sp/3];
-        var c2=[K[0]-midV[0]*sp/3,K[1]-midV[1]*sp/3];
-        var c3=[K[0]+midV[0]*(1-sp)/3,K[1]+midV[1]*(1-sp)/3];
-        var c4=[B[0]-endV[0]*(1-sp)/3,B[1]-endV[1]*(1-sp)/3];
-        c1[0]=Math.max(boundary,c1[0]);c2[0]=Math.max(boundary,c2[0]);c3[0]=Math.max(boundary,c3[0]);
-        if(B[0]>=boundary)c4[0]=Math.max(boundary,c4[0]);
-        return [A,c1,c2,K,c3,c4,B];
-      });
-      function cubic(a,b,c,d,t){
-        var z=1-t;
-        return z*z*z*a+3*z*z*t*b+3*z*t*t*c+t*t*t*d;
+      var range=clamp((mTop+knot.exit[1]-headerH-40)*.95,250,W<600?300:480);
+      tangle={path:stringPath,group:sg,end:te,endF:te/n,cur:0,target:0,range:range,lastDraw:-1,last:-1};
+      var count=W<600?420:700;
+      var widths=[],points=[];
+      for(var wi=0;wi<count;wi++){
+        var wd=stringLength*wi/(count-1);
+        var widx=Math.min(n,Math.max(0,Math.round(wd/stringLength*te)));
+        var wa=C[Math.max(0,widx-1)],wb=C[Math.min(n,widx+1)];
+        var wdx=wb[0]-wa[0],wdy=wb[1]-wa[1],wdl=Math.hypot(wdx,wdy)||1;
+        var half=Math.hypot(Lp[widx][0]-C[widx][0],Lp[widx][1]-C[widx][1]);
+        widths.push(Math.max(.65,half));
+        points.push([0,0]);
       }
-      var current=[];
-      for(var ci=0;ci<count;ci++)current.push([0,0,0]);
-      tangle.render=function(time,force){
+      function smoothK(v){v=clamp(v,0,1);return v*v*(3-2*v);}
+
+      tangle.render=function(time){
         var p=tangle.cur;
-        var done=p>=1;
-        var hi=sm((p-.76)/.24);
-        var hs=(hi*100).toFixed(1)+'% 68%';
-        if(simple.style.backgroundSize!==hs)simple.style.backgroundSize=hs;
-        if(done){
-          if(tangle.last!==1){mg.style.display='none';layer.setAttribute('data-untie','1.000');}
-          tangle.last=1;return;
-        }
-        mg.style.display='';
-                // Pull the leading end out of the knot first; the remaining loops
-        // loosen and follow it along the same clear route.
-        for(var i=0;i<count;i++){
-          var u=i/(count-1),delay=.12*u;
-          var lp=clamp((p-delay)/(1-delay),0,1);
-          lp=lp*lp*(3-2*lp);
-          var r=routes[i],a,b,c,d,v;
-          if(lp<.5){a=r[0];b=r[1];c=r[2];d=r[3];v=lp*2;}
-          else{a=r[3];b=r[4];c=r[5];d=r[6];v=(lp-.5)*2;}
-          var x=cubic(a[0],b[0],c[0],d[0],v),y=cubic(a[1],b[1],c[1],d[1],v);
-          var idle=(1-lp)*(1-lp)*(W<600?.65:2.4);
-          x+=idle*Math.sin(time*.00125+u*Math.PI*4);
-          y+=idle*Math.cos(time*.00105+u*Math.PI*6);
-          var fw=Math.max(.65,finalPts[i][2]);
-          var iw=knotWidth*(1+.22*Math.sin(u*23+1)+.12*Math.sin(u*61));
-                    var w=iw+(fw-iw)*lp;
-          current[i][0]=x;current[i][1]=y;current[i][2]=w;
-        }
-        var left='M ',right=new Array(count);
-        for(var j=0;j<count;j++){
-          var c0=current[Math.max(0,j-1)],c1p=current[Math.min(count-1,j+1)],cc=current[j];
-          var dx=c1p[0]-c0[0],dy=c1p[1]-c0[1],dl=Math.hypot(dx,dy)||1;
-          var nx=-dy/dl,ny=dx/dl;
-          var rough=(rnd(j*3.1+1)-.5)*(W<600?.22:.55);
-          var hw=cc[2]+rough;
-          left+=(j?' L ':'')+ (cc[0]+nx*hw).toFixed(1)+' '+(cc[1]+ny*hw).toFixed(1);
-          right[j]=(cc[0]-nx*hw).toFixed(1)+' '+(cc[1]-ny*hw).toFixed(1);
-        }
-        for(var k=count-1;k>=0;k--)left+=' L '+right[k];
-        morphPath.setAttribute('d',left+' Z');
-        tangle.last=p;
+        if(stringDrawStart===null)stringDrawStart=time;
+        var dtDraw=clamp((time-stringDrawStart-150)/1500,0,1);
+        var draw=dtDraw<.5?4*dtDraw*dtDraw*dtDraw:1-Math.pow(-2*dtDraw+2,3)/2;
+        if(stringDrawStart<0)draw=1;
+        tangle.drawing=draw<1;
+        if(tangle.last!==p || tangle.lastDraw!==draw || tangle.last<0){
+          tangle.last=p;tangle.lastDraw=draw;
+        }else return;
+
         layer.setAttribute('data-untie',p.toFixed(3));
+        layer.setAttribute('data-draw',draw.toFixed(3));
+        if(p>=1){sg.style.display='none';return;}
+        sg.style.display='';
+        if(draw<=0){stringPath.setAttribute('d','');return;}
+
+        var e=.45*p+.55*p*p*(3-2*p);
+        // One fixed-length window slides along the knot and then down the page.
+        var start=e*stringLength;
+        var visibleLength=stringLength*draw;
+        var contract=1-.22*e;
+        var exK=knot.exit[0],eyK=knot.exit[1];
+        for(var i=0;i<count;i++){
+          var d=start+visibleLength*i/(count-1);
+          if(d<stringLength){
+            var q=atLength(kp,ka,d);
+            points[i][0]=exK+(q[0]-exK)*contract;
+            points[i][1]=eyK+(q[1]-eyK)*contract;
+          }else{
+            var q2=atLength(C,finalA,d-stringLength);
+            points[i][0]=q2[0];points[i][1]=q2[1];
+          }
+        }
+        var leftSide=[],rightSide=[];
+        for(var j=0;j<count;j++){
+          var a0=points[Math.max(0,j-1)],b0=points[Math.min(count-1,j+1)];
+          var dx=b0[0]-a0[0],dy=b0[1]-a0[1],dl=Math.hypot(dx,dy)||1;
+          var nx=-dy/dl,ny=dx/dl;
+          var material=widths[Math.min(count-1,Math.round(draw*j))];
+          var hw=material+(rnd(j*3.1+1)-.5)*(W<600?.22:.55);
+          leftSide.push(pt([points[j][0]+nx*hw,points[j][1]+ny*hw]));
+          rightSide.push(pt([points[j][0]-nx*hw,points[j][1]-ny*hw]));
+        }
+        var end=points[count-1],before=points[count-2],begin=points[0],after=points[1];
+        var edx=end[0]-before[0],edy=end[1]-before[1],edl=Math.hypot(edx,edy)||1;
+        var bdx=begin[0]-after[0],bdy=begin[1]-after[1],bdl=Math.hypot(bdx,bdy)||1;
+        var er=widths[Math.round((count-1)*draw)]||1;
+        var outline='M '+leftSide.join(' L ');
+        outline+=' Q '+pt([end[0]+edx/edl*er*2,end[1]+edy/edl*er*2])+' '+rightSide[count-1];
+        rightSide.reverse();
+        outline+=' L '+rightSide.join(' L ');
+        outline+=' Q '+pt([begin[0]+bdx/bdl*2,begin[1]+bdy/bdl*2])+' '+leftSide[0]+' Z';
+        stringPath.setAttribute('d',outline);
       };
-      simple.classList.add('tangle-highlight');
       layer.setAttribute('data-untie-range',range.toFixed(1));
-      layer.setAttribute('data-untie-end',(mTop+C[te][1]).toFixed(1));
+      layer.setAttribute('data-string-length',stringLength.toFixed(1));
+      layer.setAttribute('data-untie-end',C[te][1].toFixed(1));
     }
     xpNodes.forEach(function(nd){
       var best=0,bd=Infinity;
@@ -705,10 +681,8 @@
       var changed=false;
       if(Math.abs(diff)>.0008){tg.cur+=diff*(1-Math.exp(-dt/85));changed=true;}
       else if(diff!==0){tg.cur=tg.target;changed=true;}
-      var visible=window.scrollY<thread.mTop+tg.range+window.innerHeight;
-      var idleDue=tg.cur<1 && visible && !document.hidden && now-tg.idle>=32;
-      if(changed || idleDue){
-        tg.idle=now;tg.render(now);
+      if(changed || tg.drawing || tg.last<0){
+        tg.render(now);
         if(changed)drawThread();
       }
     }
@@ -767,17 +741,19 @@
         thread.layer.style.clipPath='inset('+cut.toFixed(1)+'px 0 0 0)';
       }
       var tipDoc=sy+vh*(thread.narrow?0.7:0.66);
-      var L=thread.body.getTotalLength();
       var target=tipDoc-thread.mTop;
       var hi=0;
-      // walk the path in order; stop at the first point that reaches the tip line
-      // (robust to loops, where the path briefly goes back up)
-      var N=700, prevY=thread.body.getPointAtLength(0).y;
+      if(!thread.progressY){
+        var L=thread.body.getTotalLength(),cached=[];
+        for(var ci=0;ci<=700;ci++)cached.push(thread.body.getPointAtLength(L*ci/700).y);
+        thread.progressY=cached;
+      }
+      var ys=thread.progressY,prevY=ys[0];
       if(target>prevY){
         hi=1;
-        for(var sN=1;sN<=N;sN++){
-          var yy=thread.body.getPointAtLength(L*sN/N).y;
-          if(yy>=target && yy>=prevY-0.5){ hi=sN/N; break; }
+        for(var sN=1;sN<=700;sN++){
+          var yy=ys[sN];
+          if(yy>=target && yy>=prevY-0.5){hi=sN/700;break;}
           prevY=Math.max(prevY,yy);
         }
       }

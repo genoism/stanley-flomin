@@ -211,8 +211,6 @@ html,body{overflow-x:clip}
  .brand-letters{text-box:trim-both cap alphabetic;-webkit-text-box:trim-both cap alphabetic;transform:none}
 }
 
-/* The hero highlight draws in as the knotted line settles under "simple". */
-.motion #hero-title .hl-hero.tangle-highlight{transition:none;background-size:0% 68%}
 @media (prefers-reduced-motion:reduce){
  .static-thread .thread-layer{display:block}
 }
