@@ -202,18 +202,22 @@
 
   /* ---------- The thread: scroll-drawn line down the home page ---------- */
   var thread=null;
-  var stringDrawStart=window.scrollY>40?-1:null;
+  var stringDrawStart=window.scrollY>8?-1:null;
+  var maxRevealScroll=Math.max(0,window.scrollY),maxRevealProgress=0;
   function buildThread(){
     if(!isHome || (!motion && !reduce) || !main) return;
+    var previous=thread;
     if(thread){ thread.layer.remove(); thread=null; }
     var narrow=window.innerWidth<1100;
     var layer=svgEl('svg',{ 'class':'thread-layer', 'aria-hidden':'true', focusable:'false' });
     var mh=main.offsetHeight, mw=main.offsetWidth;
-    layer.setAttribute('width', mw); layer.setAttribute('height', mh);
-    layer.setAttribute('viewBox','0 0 '+mw+' '+mh);
     main.insertBefore(layer, main.firstChild);
     var mr0=main.getBoundingClientRect();
     var mTop=mr0.top+window.scrollY;
+    // Extend the same SVG to the document's top edge without changing its coordinates.
+    layer.style.top=(-mTop)+'px';
+    layer.setAttribute('width', mw); layer.setAttribute('height', mh+mTop);
+    layer.setAttribute('viewBox','0 '+(-mTop)+' '+mw+' '+(mh+mTop));
 
     // Measure the final layout, ignoring entrance translations, so the route
     // stays aligned even if it is rebuilt while content is revealing.
@@ -354,7 +358,7 @@
       var kcx=(kl+kr)/2,kcy=kt+kh/2;
       // An open, crossing knot. Its free end hangs down, ready to be pulled.
       var controls=[
-        [18,40],[4,20],[24,2],[52,12],[62,42],[42,72],[12,78],[0,58],
+        [52,12],[62,42],[42,72],[12,78],[0,58],
         [20,38],[58,30],[90,8],[100,32],[78,60],[46,88],[25,62],
         [40,22],[72,16],[92,40],[78,76],[62,100],[62,118]
       ];
@@ -387,6 +391,96 @@
       M(xR,headTop+20);
       experienceRoute(xR,headTop+20);
     }
+    // Hang the string from the top edge through an open gap in the navigation.
+    var anchorLeft=Math.max(hero.l,headRight),anchorEyebrowTop=hb.t;
+    var anchorEyebrow=heroEl2.querySelector('.eyebrow');
+    if(anchorEyebrow){
+      var eb=box(anchorEyebrow),erg=document.createRange();
+      erg.selectNodeContents(anchorEyebrow);
+      var erct=erg.getBoundingClientRect();
+      var esh=shift(anchorEyebrow);
+      anchorLeft=Math.max(anchorLeft,erct.right-esh.x-mr0.left);
+      anchorEyebrowTop=eb.t;
+    }
+    var anchorCorridor=Math.min(W-10,anchorLeft+(narrow?14:28));
+    var anchorNavBottom=(h?h.offsetHeight:mTop)-mTop;
+    var anchorObstacles=[];
+    if(h){
+      [].slice.call(h.querySelectorAll('.brand,.nav a')).forEach(function(el){
+        var r=el.getBoundingClientRect();
+        if(r.width&&r.height)anchorObstacles.push([r.left-mr0.left,r.right-mr0.left]);
+      });
+    }
+    anchorObstacles.sort(function(a,b){return a[0]-b[0];});
+    var anchorPreferred=knot?knot.points[0][0]:xR;
+    var anchorTopX=W-10,anchorBest=Infinity;
+    var anchorGaps=[],anchorPrev=0;
+    anchorObstacles.forEach(function(o){anchorGaps.push([anchorPrev,o[0]]);anchorPrev=o[1];});
+    anchorGaps.push([anchorPrev,W]);
+    anchorGaps.forEach(function(g,gi){
+      // Use the wide spaces outside the navigation links, never the narrow
+      // spaces between individual links.
+      if(gi!==1 && gi!==anchorGaps.length-1 && anchorGaps.length>2)return;
+      if(W<600 && gi===anchorGaps.length-1)return;
+      var pad=W<600?16:42;
+      var lo=g[0]+pad,hi=g[1]-pad;
+      if(gi===anchorGaps.length-1)hi=g[1]-(W<600?10:32);
+      if(hi<lo){
+        if(g[1]-g[0]<20)return;
+        lo=hi=(g[0]+g[1])/2;
+      }
+      var x=clamp(Math.max(anchorPreferred,anchorCorridor),lo,hi);
+      var score=Math.abs(x-anchorPreferred);
+      if(x<anchorCorridor)score+=(anchorCorridor-x)*.35;
+      if(g[1]-g[0]<40)score+=150;
+      if(score<anchorBest){anchorBest=score;anchorTopX=x;}
+    });
+
+    function anchorLengths(points){
+      var a=[0];
+      for(var i=1;i<points.length;i++)a.push(a[i-1]+Math.hypot(points[i][0]-points[i-1][0],points[i][1]-points[i-1][1]));
+      return a;
+    }
+    function anchorAt(points,a,d){
+      if(d<=0)return [points[0][0],points[0][1]];
+      if(d>=a[a.length-1])return [points[points.length-1][0],points[points.length-1][1]];
+      var lo=0,hi=a.length-1;
+      while(hi-lo>1){var mid=(lo+hi)>>1;if(a[mid]<=d)lo=mid;else hi=mid;}
+      var v=(d-a[lo])/((a[hi]-a[lo])||1);
+      return [points[lo][0]+(points[hi][0]-points[lo][0])*v,points[lo][1]+(points[hi][1]-points[lo][1])*v];
+    }
+    function anchorCurve(end,dir){
+      var pts=[];
+      function bez(a,b,c,d,nSteps){
+        for(var i=pts.length?1:0;i<=nSteps;i++){
+          var t=i/nSteps,u=1-t;
+          pts.push([
+            u*u*u*a[0]+3*u*u*t*b[0]+3*u*t*t*c[0]+t*t*t*d[0],
+            u*u*u*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t*t*t*d[1]
+          ]);
+        }
+      }
+      var top=[anchorTopX,-mTop-4];
+      var nav=[anchorTopX,Math.min(anchorNavBottom+4,end[1]-20)];
+      pts.push(top);
+      for(var k=1;k<=12;k++)pts.push([top[0],top[1]+(nav[1]-top[1])*k/12]);
+      var from=nav;
+      if(anchorTopX<anchorCorridor){
+        var turnY=Math.max(nav[1]+20,Math.min(anchorEyebrowTop-6,end[1]-20));
+        var turn=[anchorCorridor,turnY];
+        var dy=turn[1]-nav[1];
+        bez(nav,[nav[0],nav[1]+dy*.55],[turn[0],turn[1]-dy*.55],turn,36);
+        from=turn;
+      }
+      var depth=Math.max(20,end[1]-from[1]);
+      var dl=Math.hypot(dir[0],dir[1])||1;
+      var ux=dir[0]/dl,uy=dir[1]/dl;
+      var handle=Math.min(depth*.48,Math.max(24,Math.hypot(end[0]-from[0],depth)*.45));
+      bez(from,[from[0],from[1]+depth*.45],
+        [end[0]-ux*handle,end[1]-uy*handle],end,64);
+      return pts;
+    }
+
     var d=cmds.join(' ');
     // geometry path (invisible) used for measuring progress along the route
     var body=svgEl('path',{ d:d, 'class':'thread-geom', fill:'none', stroke:'none' });
@@ -432,7 +526,7 @@
       // brush lift: occasional thin passages
       var dip=noise(s/140,6); if(dip>0.55) v*=1-(dip-0.55)*0.55;
       // tapered, slightly blobby ends
-      var e1=Math.min(1, s/34), e2=Math.min(1, (len-s)/46);
+      var e1=1, e2=Math.min(1, (len-s)/46);
       var taper=(0.28+0.72*Math.sin(e1*Math.PI/2))*(0.45+0.55*Math.sin(e2*Math.PI/2));
       return Math.max(1.2, wBase*v*taper);
     }
@@ -498,6 +592,40 @@
       pieces.push({el:pc, f:c1/n, on:false});
     }
     layer.appendChild(g);
+    function anchorHalf(distance,total){
+            var wave=(narrow?.35:.8)*(noise((distance+400)/130,3)-noise((total+400)/130,3));
+      return Math.max(.8,widthAt(0,0)/2+wave);
+    }
+    var staticAnchor=anchorCurve([C[0][0],C[0][1]],[0,1]);
+    var staticAnchorA=anchorLengths(staticAnchor),staticAnchorLen=staticAnchorA[staticAnchorA.length-1];
+    (function(){
+      if(!reduce && knot)return;
+      var countA=Math.max(12,Math.ceil(staticAnchorLen/(narrow?5:6)));
+      var ap=[];
+      for(var i=0;i<=countA;i++)ap.push(anchorAt(staticAnchor,staticAnchorA,staticAnchorLen*i/countA));
+      // Extend into the next stroke slightly to avoid a seam at the join.
+      ap.push([C[Math.min(n,1)][0],C[Math.min(n,1)][1]]);
+      countA++;
+      var al=[],ar=[];
+      for(var j=0;j<=countA;j++){
+        var a=ap[Math.max(0,j-1)],b=ap[Math.min(countA,j+1)];
+        var dx=b[0]-a[0],dy=b[1]-a[1],dl=Math.hypot(dx,dy)||1;
+        var hw=anchorHalf(Math.min(staticAnchorLen,staticAnchorLen*j/(countA-1)),staticAnchorLen);
+        al.push([ap[j][0]-dy/dl*hw,ap[j][1]+dx/dl*hw]);
+        ar.push([ap[j][0]+dy/dl*hw,ap[j][1]-dx/dl*hw]);
+      }
+      for(var k=0;k<countA;k+=chunk){
+        var endA=Math.min(countA,k+chunk);
+        var left=al.slice(k,endA+1),right=ar.slice(k,endA+1);
+        var path='M '+left.map(pt).join(' L ')+' L '+right.slice().reverse().map(pt).join(' L ')+' Z';
+        var el=svgEl('path',{d:path,'class':'thread-ink thread-anchor'});
+        el.style.display='none';
+        g.appendChild(el);
+        pieces.push({el:el,f:.0001,on:false,anchor:true});
+      }
+      layer.setAttribute('data-anchor-top',(staticAnchor[0][1]+mTop).toFixed(1));
+    })();
+
     var heroEnd=0;
     for(var he=0;he<=n;he++){ if(P[he][1]>=headBottom+24 && he>n*.01){ heroEnd=he/n; break; } }
     var tangle=null;
@@ -515,18 +643,32 @@
         var v=(d-a[lo])/((a[hi]-a[lo])||1);
         return [points[lo][0]+(points[hi][0]-points[lo][0])*v,points[lo][1]+(points[hi][1]-points[lo][1])*v];
       }
-      var kp=knot.points,ka=cumulative(kp),finalA=cumulative(C);
+      var baseKnot=knot.points,finalA=cumulative(C);
+      function initialString(scale){
+        var k=baseKnot.map(function(p){return [knot.exit[0]+(p[0]-knot.exit[0])*scale,knot.exit[1]+(p[1]-knot.exit[1])*scale];});
+        var incoming=anchorCurve(k[0],[k[2][0]-k[0][0],k[2][1]-k[0][1]]);
+        var ia=cumulative(incoming);
+        return {points:incoming.concat(k.slice(1)),anchor:ia[ia.length-1]};
+      }
+      var combined=initialString(1),kp=combined.points,ka=cumulative(kp);
       var initialLength=ka[ka.length-1];
       var te=chunk;
       while(te+chunk<=n && finalA[te+chunk]<=initialLength)te+=chunk;
       var stringLength=finalA[te];
-      // Match the coil to an existing boundary of the final ink, preserving length.
-      var scaleK=stringLength/initialLength;
-      kp=kp.map(function(p){return [knot.exit[0]+(p[0]-knot.exit[0])*scaleK,knot.exit[1]+(p[1]-knot.exit[1])*scaleK];});
-      ka=cumulative(kp);
+      // Keep the anchored end fixed while matching the string to the final ink.
+      var originalKnotLength=cumulative(baseKnot);
+      var knotLen=originalKnotLength[originalKnotLength.length-1];
+      var scaleK=1;
+      for(var fit=0;fit<5;fit++){
+        var delta=stringLength-ka[ka.length-1];
+        if(Math.abs(delta)<.05)break;
+        scaleK+=delta/knotLen;
+        combined=initialString(scaleK);kp=combined.points;ka=cumulative(kp);
+      }
+      var anchorLength=combined.anchor;
       heroEnd=te/n;
 
-      var stringFilter=svgEl('filter',{id:uid+'sf',filterUnits:'userSpaceOnUse',x:0,y:Math.max(-20,headTop-60),width:mw,height:Math.max(100,C[te][1]-headTop+160),'color-interpolation-filters':'sRGB'});
+      var stringFilter=svgEl('filter',{id:uid+'sf',filterUnits:'userSpaceOnUse',x:0,y:-mTop-20,width:mw,height:Math.max(100,C[te][1]+mTop+100),'color-interpolation-filters':'sRGB'});
       stringFilter.appendChild(svgEl('feTurbulence',{type:'fractalNoise',baseFrequency:'0.55 0.7',numOctaves:'2',seed:'7',result:'n'}));
       [cm,cp].forEach(function(el){stringFilter.appendChild(el.cloneNode(true));});
       defs.appendChild(stringFilter);
@@ -555,7 +697,7 @@
         if(stringDrawStart===null)stringDrawStart=time;
         var dtDraw=clamp((time-stringDrawStart-150)/1500,0,1);
         var draw=dtDraw<.5?4*dtDraw*dtDraw*dtDraw:1-Math.pow(-2*dtDraw+2,3)/2;
-        if(stringDrawStart<0)draw=1;
+        if(stringDrawStart<0 || dtDraw>=1 || p>0){draw=1;stringDrawStart=-1;}
         tangle.drawing=draw<1;
         if(tangle.last!==p || tangle.lastDraw!==draw || tangle.last<0){
           tangle.last=p;tangle.lastDraw=draw;
@@ -576,9 +718,9 @@
         for(var i=0;i<count;i++){
           var d=start+visibleLength*i/(count-1);
           if(d<stringLength){
-            var q=atLength(kp,ka,d);
-            points[i][0]=exK+(q[0]-exK)*contract;
-            points[i][1]=eyK+(q[1]-eyK)*contract;
+            var q=atLength(kp,ka,d*ka[ka.length-1]/stringLength); var localContract=1-(1-contract)*smoothK(d/Math.max(1,anchorLength));
+            points[i][0]=exK+(q[0]-exK)*localContract;
+            points[i][1]=eyK+(q[1]-eyK)*localContract;
           }else{
             var q2=atLength(C,finalA,d-stringLength);
             points[i][0]=q2[0];points[i][1]=q2[1];
@@ -617,7 +759,7 @@
       }
       nd.f=best/n;
     });
-    thread={tangle:tangle,xpNodes:xpNodes,layer:layer, body:body, mask:mp, pieces:pieces, shown:0, nodes:[], mTop:mTop, narrow:narrow, cur:0, target:0, heroEnd:heroEnd};
+    thread={tangle:tangle,xpNodes:xpNodes,layer:layer, body:body, mask:mp, pieces:pieces, shown:0, nodes:[], mTop:mTop, narrow:narrow, cur:previous?previous.cur:0, target:previous?previous.target:0, heroEnd:heroEnd, initialized:false};
     root.classList.add('has-thread');
   }
 
@@ -688,8 +830,9 @@
     }
     if(thread){
       var d=thread.target-thread.cur;
-      if(Math.abs(d)>0.00015){ thread.cur+=d*0.11; drawThread(); }
-      else if(thread.cur!==thread.target){ thread.cur=thread.target; drawThread(); }
+      if(d>0.00015){ thread.cur+=d*0.11; drawThread(); }
+      else if(d>0){ thread.cur=thread.target; drawThread(); }
+      thread.layer.setAttribute('data-reveal',thread.cur.toFixed(4));
     }
     requestAnimationFrame(threadLoop);
   }
@@ -720,14 +863,20 @@
     if(h) h.classList.toggle('scrolled', sy>8);
     var max=root.scrollHeight-vh;
     fill.style.setProperty('--sp', max>0 ? Math.min(1, sy/max).toFixed(4) : 0);
+    if(thread && h){
+      if(sy<=8){
+        // At the top the header is transparent, revealing the string from y=0.
+        thread.layer.style.clipPath='none';
+      }else{
+        var layerTop=thread.layer.getBoundingClientRect().top;
+        var cut=Math.max(0,h.getBoundingClientRect().bottom-layerTop);
+        thread.layer.style.clipPath='inset('+cut.toFixed(1)+'px 0 0 0)';
+      }
+    }
     if(!motion){
       if(thread && reduce){
         thread.cur=thread.target=1;
         drawThread();
-        if(h){
-          var stillCut=Math.max(0,h.getBoundingClientRect().bottom-thread.layer.getBoundingClientRect().top);
-          thread.layer.style.clipPath='inset('+stillCut.toFixed(1)+'px 0 0 0)';
-        }
       }
       return;
     }
@@ -735,41 +884,56 @@
       orbs.forEach(function(o,i){ o.style.setProperty('--oy', (sy*(i?0.45:0.22)).toFixed(1)+'px'); });
     }
     if(thread){
-      if(h){
-        var layerTop=thread.layer.getBoundingClientRect().top;
-        var cut=Math.max(0,h.getBoundingClientRect().bottom-layerTop);
-        thread.layer.style.clipPath='inset('+cut.toFixed(1)+'px 0 0 0)';
-      }
-      var tipDoc=sy+vh*(thread.narrow?0.7:0.66);
-      var target=tipDoc-thread.mTop;
-      var hi=0;
+      maxRevealScroll=Math.max(maxRevealScroll,sy);
+      var revealScroll=maxRevealScroll;
+      var target=revealScroll+vh*(thread.narrow?0.7:0.66)-thread.mTop;
       if(!thread.progressY){
         var L=thread.body.getTotalLength(),cached=[];
         for(var ci=0;ci<=700;ci++)cached.push(thread.body.getPointAtLength(L*ci/700).y);
         thread.progressY=cached;
       }
-      var ys=thread.progressY,prevY=ys[0];
-      if(target>prevY){
-        hi=1;
+      var ys=thread.progressY;
+      function progressAt(y){
+        var prevY=ys[0];
+        if(y<=prevY)return 0;
         for(var sN=1;sN<=700;sN++){
           var yy=ys[sN];
-          if(yy>=target && yy>=prevY-0.5){hi=sN/700;break;}
+          if(yy>=y && yy>=prevY-0.5)return sN/700;
           prevY=Math.max(prevY,yy);
         }
+        return 1;
       }
-      if(sy>=max-4) hi=1;
+      var hi=progressAt(target);
+      if(sy>=max-4 || revealScroll>=max-4) hi=1;
+      if(sy>8){
+        stringDrawStart=-1;
+      }
       // intro: draw the first stretch of thread out of the swash on load
       if(thread.tangle){
         var tp=thread.tangle;
-        tp.target=clamp(sy/tp.range,0,1);
+        tp.target=sy>=tp.range-1?1:clamp(sy/tp.range,0,1);
         if(!tp.ready){tp.cur=tp.target;tp.ready=true;tp.render(performance.now());}
-        if(sy>=tp.range)hi=Math.max(hi,tp.endF);
+        else if(stringDrawStart<0 && tp.drawing)tp.render(performance.now());
+        if(revealScroll>=tp.range-1)hi=Math.max(hi,tp.endF);
         else hi=0;
       }else{
         hi=Math.max(hi, introF*(thread.heroEnd||0.08));
       }
-      thread.target=clamp(hi,0,1);
+      hi=Math.max(hi,maxRevealProgress);
+      maxRevealProgress=clamp(hi,0,1);
+      thread.target=maxRevealProgress;
+      // Initial loads, restored positions and fast jumps must already show
+      // every part of the line above the viewport.
+      if(!thread.initialized){
+        thread.cur=Math.max(thread.cur,thread.target);
+        thread.initialized=true;
+      }
+      if(sy>0 && (!thread.tangle || revealScroll>=thread.tangle.range)){
+        var above=progressAt(sy+(h?h.offsetHeight:0)-thread.mTop);
+        thread.cur=Math.max(thread.cur,Math.min(thread.target,above));
+      }
       if(!threadSmooth) thread.cur=thread.target;
+      thread.layer.setAttribute('data-reveal',thread.cur.toFixed(4));
       drawThread();
     }
     if(pin){
@@ -837,6 +1001,8 @@
   window.addEventListener('resize', function(){ clearTimeout(rt); rt=setTimeout(function(){ if(motion || (reduce && isHome)){ resplit(); markHighlights(); addSwashes(); } layout(); }, 180); }, {passive:true});
   if(document.fonts && document.fonts.ready){ document.fonts.ready.then(function(){ if(motion || (reduce && isHome)){ resplit(); markHighlights(); addSwashes(); } else { markHighlights(); } layout(); }); }
   window.addEventListener('load', function(){ layout(); });
+  window.addEventListener('pageshow', function(){ update(); req(); });
+  window.addEventListener('hashchange', function(){ req(); });
   if(isHome && motion && window.ResizeObserver){
     var observedHeight=main.offsetHeight, observedWidth=main.offsetWidth, layoutTimer;
     new ResizeObserver(function(){

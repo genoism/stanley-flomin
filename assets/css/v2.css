@@ -84,7 +84,7 @@
 .motion .btn:hover{transform:translate(var(--bx,0px),calc(var(--by,0px) - 3px))}
 
 /* Case-study figures */
-.motion .cover.reveal{clip-path:inset(0 0 100% 0 round 24px)}
+.motion .cover.reveal{clip-path:none}
 .ba figure, .shots figure{overflow:hidden;border-radius:12px}
 
 @media (prefers-reduced-motion:reduce){
@@ -216,3 +216,21 @@ html,body{overflow-x:clip}
 }
 .static-thread .timeline::after{display:none}
 .static-thread .hero > :not(.hero-orb){position:relative;z-index:1}
+
+/* Reveal only the cover image frame; its caption sits below the rounded corners. */
+.motion .cover.reveal, .motion .cover.reveal.in{clip-path:none;opacity:1;transform:none;transition:none}
+.motion .cover.reveal > .cover-inner{clip-path:inset(0 0 100% 0 round 24px);transition:clip-path 1.2s cubic-bezier(.65,0,.35,1)}
+.motion .cover.reveal.in > .cover-inner{clip-path:inset(0 0 0 0 round 24px)}
+.motion .cover.reveal > figcaption{opacity:0;transition:opacity .8s var(--ease) .4s}
+.motion .cover.reveal.in > figcaption{opacity:1}
+
+/* At the top of the home page, let the anchored string appear through the
+   empty space in the navigation. The sticky header covers the line on scroll. */
+.has-thread .site-header:not(.scrolled){background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* Keep the contact email and links inside the contact card on small phones. */
+@media (max-width:420px){
+ .contact{padding:40px 20px}
+ .contact-links{min-width:0}
+ .contact-links .btn{max-width:100%;padding:12px 14px;font-size:14px;overflow-wrap:anywhere}
+}
