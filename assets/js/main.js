@@ -673,7 +673,7 @@
   var px=[];
   if(motion){
     document.querySelectorAll('.card-media img, .cover-inner img, .about img, .ba img, .shots img, figure.wide img, .prose figure img').forEach(function(img){
-      if(img.closest('.flow')) return;
+      if(img.closest('.flow, .shots, .ba')) return; // Captioned images stay in their own layout space.
       img.classList.add('pimg');
       px.push(img);
     });
