@@ -102,11 +102,12 @@
 .hero .swash{opacity:.85}
 .swash path{stroke-width:11}
 
-/* Hero: layered depth on scroll + pointer */
+/* Hero text and the decorative line scroll together as normal document content. */
 .motion .hero{transform:none;opacity:1}
-.motion .hero .display{translate:calc(var(--hx,0) * 10px) calc(var(--hy,0px) * -0.55 + var(--hyy,0) * 8px);opacity:var(--ho,1)}
-.motion .hero .eyebrow{translate:0 calc(var(--hy,0px) * -0.8);opacity:var(--ho,1)}
-.motion .hero .hero-grid{translate:calc(var(--hx,0) * -14px) calc(var(--hy,0px) * -0.25 + var(--hyy,0) * -10px);opacity:var(--ho,1)}
+.motion .hero .display,.motion .hero .eyebrow,.motion .hero .hero-grid{translate:none;opacity:1}
+/* Leave a clear corridor for the underline between "simple" and "experiences." */
+#hero-title .hero-underlined{padding-bottom:.40em}
+#hero-title .mark.has-hero-thread::before{display:none}
 .hero-orb{position:absolute;border-radius:50%;pointer-events:none;z-index:0;filter:blur(2px);will-change:transform}
 .hero-orb.o1{width:min(46vw,620px);aspect-ratio:1;right:-8vw;top:6%;background:radial-gradient(circle at 35% 35%,rgba(31,79,209,.20),rgba(31,79,209,.06) 45%,rgba(31,79,209,0) 70%)}
 .hero-orb.o2{width:min(30vw,400px);aspect-ratio:1;right:18vw;bottom:-6%;background:radial-gradient(circle at 50% 50%,rgba(240,163,94,.22),rgba(240,163,94,0) 68%)}
@@ -142,17 +143,39 @@ html,body{overflow-x:clip}
 /* ══════ v3: marker highlights ══════ */
 /* painted as a background on the phrase itself so a phrase that wraps across
    lines gets its own marker stroke on each line (box-decoration-break: clone) */
-.hl{padding:.04em .12em;margin:0 -.12em;-webkit-box-decoration-break:clone;box-decoration-break:clone;background-repeat:no-repeat;background-position:left 58%;background-size:100% 86%}
-.hl-m{background-image:url(../hl/brush-magenta.svg);background-position:left 62%;background-size:100% 82%}
-.hl-o{background-image:url(../hl/mark-orange.svg);background-position:left 64%;background-size:100% 80%}
-.hl-a{background-image:url(../hl/brush-orange.svg);background-position:left 66%;background-size:100% 80%}
-.hl-hero{padding:.04em .08em;background-image:url(../hl/mark-magenta.svg);background-position:left 62%;background-size:100% 74%}
+.hl{color:var(--ink);padding:.04em .12em;margin:0 -.12em;-webkit-box-decoration-break:clone;box-decoration-break:clone;background-repeat:no-repeat;background-position:left 58%;background-size:100% 86%}
+.hl-m{background-image:url(../hl/soft-peach.svg);background-position:left 62%;background-size:100% 82%}
+.hl-o{background-image:url(../hl/soft-periwinkle.svg);background-position:left 64%;background-size:100% 80%}
+.hl-a{background-image:url(../hl/soft-mint.svg);background-position:left 66%;background-size:100% 80%}
+.hl-hero{color:var(--ink);padding:.04em .08em;background-image:url(../hl/soft-butter.svg);background-position:left 50%;background-size:100% 68%}
 .motion .hl{background-size:0% 86%;transition:background-size .85s cubic-bezier(.65,0,.35,1) .45s}
-.motion .hl-m{background-size:0% 82%}.motion .hl-o,.motion .hl-a{background-size:0% 80%}.motion .hl-hero{background-size:0% 74%}
+.motion .hl-m{background-size:0% 82%}.motion .hl-o,.motion .hl-a{background-size:0% 80%}.motion .hl-hero{background-size:0% 68%}
 .motion .in .hl,.motion .hl.in,.motion .lines.in .hl,.motion .in .lines .hl{background-size:100% 86%}
 .motion .in .hl-m,.motion .lines.in .hl-m,.motion .in .lines .hl-m{background-size:100% 82%}
 .motion .in .hl-o,.motion .in .hl-a,.motion .lines.in .hl-o,.motion .lines.in .hl-a,.motion .in .lines .hl-o,.motion .in .lines .hl-a{background-size:100% 80%}
-.motion .in .hl-hero,.motion .lines.in .hl-hero,.motion .in .lines .hl-hero{background-size:100% 74%}
+.motion .in .hl-hero,.motion .lines.in .hl-hero,.motion .in .lines .hl-hero{background-size:100% 68%}
 .no-js .hl{background-size:100% 86%}
 @media (prefers-reduced-motion:reduce){.hl{transition:none!important}}
 
+.display em.hl-hero,.hl-hero > *,.hl-hero .wd{color:var(--ink)}
+
+/* v4: dedicated outer gutters keep the hand-drawn line away from content. */
+@media (max-width:1099px){
+  .has-thread #main .wrap{padding-left:40px;padding-right:40px}
+}
+@media (max-width:640px){
+  .has-thread #main .wrap{padding-left:28px;padding-right:28px}
+}
+@media (max-width:420px){
+  .motion #hero-title{font-size:min(48px,11vw)}
+}
+.thread-layer{translate:none;transform:none}
+.hl{background-origin:padding-box}
+
+.site-header.scrolled{background:var(--bg)}
+#contact .contact-underlined{padding-bottom:.48em;margin-bottom:-.2em}
+.swash.swash-attached{left:0;top:calc(100% + .10em);width:100%;height:.16em;z-index:1}
+@media (max-width:640px){
+  #hero-title .hero-underlined{padding-bottom:.52em}
+}
+.swash.swash-attached:not(.drawn){visibility:hidden}

@@ -148,10 +148,20 @@
   }
   markHighlights();
 
+  var isHome=!!document.querySelector('.hero .display') && !!document.querySelector('.work');
   /* ---------- Self-drawing SVG strokes (underline swashes) ---------- */
   var strokes=[];
   function swash(mark, color){
     if(!mark) return;
+    if(isHome && mark.closest('.contact')){
+      var existing=mark.querySelector(':scope > .swash'); if(existing) existing.remove();
+      var attached=svgEl('svg',{ 'class':'swash swash-attached', viewBox:'0 0 300 26', preserveAspectRatio:'none', 'aria-hidden':'true', focusable:'false' });
+      var ap=svgEl('path',{ d:'M6 16 C 50 5, 110 22, 170 12 S 260 6, 294 13', fill:'none', stroke:color||'currentColor', 'stroke-width':'6', 'vector-effect':'non-scaling-stroke', pathLength:'1' });
+      attached.appendChild(ap); mark.appendChild(attached);
+      var ln=mark.closest('.ln'); if(ln) ln.classList.add('contact-underlined');
+      strokes.push({host:mark,path:ap});
+      return;
+    }
     var host=mark.closest('.display') || mark.parentElement;
     var old=host.querySelector(':scope > .swash'); if(old) old.remove();
     var s=svgEl('svg',{ 'class':'swash', viewBox:'0 0 300 26', preserveAspectRatio:'none', 'aria-hidden':'true', focusable:'false' });
@@ -167,7 +177,14 @@
   }
   function addSwashes(){
     if(!motion) return;
-    document.querySelectorAll('.hero .display').forEach(function(hh){ swash(hh.querySelector('.mark'), 'var(--accent)'); });
+    document.querySelectorAll('.hero .display').forEach(function(hh){
+      var mark=hh.querySelector('.mark');
+      if(isHome){
+        var previous=hh.querySelector(':scope > .swash'); if(previous) previous.remove();
+        if(mark && mark.closest('.ln')) mark.closest('.ln').classList.add('hero-underlined');
+        if(mark) mark.classList.add('has-hero-thread');
+      } else { swash(mark, 'var(--accent)'); }
+    });
     document.querySelectorAll('.cs-hero .display .mark, .contact .display .mark').forEach(function(m){ swash(m, 'currentColor'); });
     document.querySelectorAll('.lines.in .swash, .in .swash, .in .lines .swash').forEach(function(x){ x.classList.add('drawn'); });
   }
@@ -175,7 +192,6 @@
 
   /* ---------- The thread: scroll-drawn line down the home page ---------- */
   var thread=null;
-  var isHome=!!document.querySelector('.hero .display') && !!document.querySelector('.work');
   function buildThread(){
     if(!isHome || !motion || !main) return;
     if(thread){ thread.layer.remove(); thread=null; }
@@ -185,91 +201,106 @@
     layer.setAttribute('width', mw); layer.setAttribute('height', mh);
     layer.setAttribute('viewBox','0 0 '+mw+' '+mh);
     main.insertBefore(layer, main.firstChild);
-    var mTop=main.getBoundingClientRect().top+window.scrollY;
-    function box(el){ var r=el.getBoundingClientRect(); return {l:r.left, r:r.right, t:r.top+window.scrollY-mTop, b:r.bottom+window.scrollY-mTop, w:r.width, h:r.height}; }
+    var mr0=main.getBoundingClientRect();
+    var mTop=mr0.top+window.scrollY;
+
+    // Measure the final layout, ignoring entrance translations, so the route
+    // stays aligned even if it is rebuilt while content is revealing.
+    function shift(el){
+      var x=0,y=0;
+      for(var e=el;e && e!==main;e=e.parentElement){
+        var cs=getComputedStyle(e);
+        if(cs.translate && cs.translate!=='none'){
+          var tr=cs.translate.split(' ');
+          x+=parseFloat(tr[0])||0; y+=parseFloat(tr[1])||0;
+        }
+        if(cs.transform && cs.transform!=='none'){
+          var m=new DOMMatrixReadOnly(cs.transform);
+          x+=m.m41; y+=m.m42;
+        }
+      }
+      return {x:x,y:y};
+    }
+    function norm(r,el){
+      var sh=shift(el);
+      var l=r.left-sh.x-mr0.left, t=r.top-sh.y-mr0.top;
+      return {l:l,r:l+r.width,t:t,b:t+r.height,w:r.width,h:r.height};
+    }
+    function box(el){ return norm(el.getBoundingClientRect(),el); }
+
     var heroEl2=document.querySelector('.hero');
-    var hero=box(document.querySelector('.hero .display'));
-    var hb=box(heroEl2);
+    var h1=document.querySelector('#hero-title');
+    var simple=h1.querySelector('.hl-hero') || h1.querySelector('em');
+    var simpleWord=simple.querySelector('.wd') || simple;
+    var sb=box(simpleWord);
+    var words=[].slice.call(h1.querySelectorAll('.wd'));
+    var si=words.indexOf(simpleWord);
+    var nextWords=words.slice(si+1);
+    var hero=box(h1), hb=box(heroEl2);
     var clients=box(document.querySelector('.clients'));
-    var workSec=box(document.getElementById('work'));
-    var head=box(document.querySelector('#work .section-head'));
-    var about=box(document.querySelector('.about'));
-    var xpHead=box(document.querySelector('#xp-title'));
-    var xp=box(document.querySelector('.timeline'));
     var contact=box(document.querySelector('.contact'));
-    var W=window.innerWidth;
-    var cmds=[]; var nodes=[];
+    var W=mw;
+    var gutterL=hero.l, gutterR=W;
+    // The outer wraps share the same padding; use their content edges.
+    [].slice.call(main.querySelectorAll('.wrap')).forEach(function(e){
+      var r=box(e), cs=getComputedStyle(e);
+      gutterL=Math.min(gutterL,r.l+parseFloat(cs.paddingLeft));
+      gutterR=Math.min(gutterR,W-(r.r-parseFloat(cs.paddingRight)));
+    });
+    var gutter=Math.max(8,gutterR);
+    var xR=W-gutter+Math.min(gutter/2,56);
+    var cmds=[], nodes=[];
     function f(n){ return n.toFixed(1); }
     function M(x,y){ cmds.push('M '+f(x)+' '+f(y)); }
     function L(x,y){ cmds.push('L '+f(x)+' '+f(y)); }
     function C(a,b,c,d,e,g){ cmds.push('C '+f(a)+' '+f(b)+', '+f(c)+' '+f(d)+', '+f(e)+' '+f(g)); }
-    function Q(a,b,c,d){ cmds.push('Q '+f(a)+' '+f(b)+', '+f(c)+' '+f(d)); }
-    var mk=document.querySelector('.hero .display > .swash');
-    var sx, sy;
-    if(mk){ var mb=box(mk); sx=mb.r-2; sy=mb.t+mb.h*0.5; } else { sx=hero.l+200; sy=hero.b-40; }
-    if(!narrow){
-      var contentR=hero.r;
-      var xR=Math.min(W-34, contentR+78);
-      var xL=Math.max(34, hero.l-78);
-      var R=46;
-      M(sx, sy);
-      // hero: a big loose loop that swings out to the right and comes back before diving down
-      var loopTop=sy-Math.min(150, sy-hb.t-30);
-      var exw=[].slice.call(document.querySelectorAll('.hero .display .wd')).filter(function(w){ return /^experiences/.test(w.textContent); })[0];
-      var exR=exw ? box(exw).r+26 : sx+200;
-      // leave the swash and carry on to the right along the same line, above "experiences.", then loop
-      C(sx+120, sy-4, exR-40, sy-6, exR+40, sy-10);
-      C(exR+150, sy-16, xR+40, sy-50, xR-10, loopTop+70);
-      C(xR-50, loopTop-10, xR-170, loopTop+10, xR-150, loopTop+120);
-      C(xR-135, loopTop+200, xR+10, loopTop+190, xR, loopTop+300);
-      nodes.push({x:xR, y:loopTop+300, name:'hero'});
-      // down the right margin, past the client marquee
-      var yA=clients.b+44;
-      L(xR, yA-R);
-      Q(xR, yA, xR-R, yA);
-      // sweep left across the gap under the marquee, with a soft wave
-      var mid=(xR+xL)/2;
-      C(mid+160, yA, mid+120, yA-26, mid, yA-8);
-      C(mid-120, yA+10, xL+R+120, yA, xL+R, yA);
-      Q(xL, yA, xL, yA+R);
-      nodes.push({x:xL, y:yA+R+30, name:'clients'});
-      // down the left margin alongside the case studies (pinned)
-      var yB=workSec.b+ (about.t-workSec.b)*0.42;
-      L(xL, yB-R);
-      // a small knot/loop on the left between work and about
-      C(xL, yB+30, xL-34, yB+34, xL-30, yB-4);
-      C(xL-26, yB-40, xL+30, yB-34, xL+22, yB+6);
-      C(xL+16, yB+34, xL, yB+30, xL, yB+70);
-      nodes.push({x:xL, y:about.t+about.h*0.4, name:'about'});
-      // into the experience rail
-      var dot=document.querySelector('.timeline li');
-      var railX=xL;
-      if(dot){ var db=box(dot); railX=db.l+40.5; }
-      var bendY=Math.max(xpHead.b+34, xp.t-44);
-      L(xL, bendY-R);
-      Q(xL, bendY, xL+R, bendY);
-      L(railX-R, bendY);
-      Q(railX, bendY, railX, bendY+R);
-      L(railX, xp.b+10);
-      nodes.push({x:railX, y:xp.t+30, name:'xp'});
-      L(railX, contact.t-10);
+
+    // Use the actual glyph outlines here: font boxes include substantial empty
+    // space above and below the letters. Keep a clear gap from the visible ink.
+    var inkCanvas=document.createElement('canvas').getContext('2d');
+    function glyph(el){
+      var r=box(el), cs=getComputedStyle(el);
+      inkCanvas.font=cs.fontStyle+' '+cs.fontWeight+' '+cs.fontSize+' '+cs.fontFamily;
+      inkCanvas.textBaseline='alphabetic';
+      var m=inkCanvas.measureText(el.textContent);
+      if(m.fontBoundingBoxAscent===undefined) return r;
+      var baseline=r.t+m.fontBoundingBoxAscent;
+      return {t:baseline-m.actualBoundingBoxAscent,b:baseline+m.actualBoundingBoxDescent};
+    }
+    var nextTop=nextWords.length?Math.min.apply(null,nextWords.map(function(w){return glyph(w).t;})):sb.b+50;
+    var gapTop=glyph(simpleWord).b, gapBottom=nextTop;
+    var sy=gapTop+(gapBottom-gapTop)*.48;
+    var headRight=Math.max.apply(null,words.map(function(w){return box(w).r;}));
+    var headTop=Math.min.apply(null,words.map(function(w){return box(w).t;}));
+    var headBottom=Math.max.apply(null,words.map(function(w){return box(w).b;}));
+    var clearance=narrow?14:26;
+    var loopL=headRight+clearance;
+
+    // This first stroke is the underline, directly beneath and as wide as "simple".
+    M(sb.l,sy);
+    C(sb.l+sb.w*.32,sy-1.5,sb.l+sb.w*.68,sy+1.5,sb.r,sy);
+    if(loopL < xR-36){
+      L(loopL,sy);
+      // Keep the entire loop to the right of the headline.
+      var lw=xR-loopL;
+      var lh=Math.min(headBottom-headTop,narrow?150:280);
+      var top=Math.max(headTop,hb.t+20);
+      var cy=top+lh*.5;
+      C(loopL+lw*.35,sy,loopL+lw*.65,top+lh*.9,loopL+lw*.86,top+lh*.55);
+      C(loopL+lw*1.02,top+lh*.18,loopL+lw*.65,top,loopL+lw*.40,top+lh*.12);
+      C(loopL+lw*.08,top+lh*.28,loopL+lw*.16,top+lh*.78,loopL+lw*.48,top+lh*.82);
+      C(loopL+lw*.80,top+lh*.86,xR,cy+lh*.25,xR,headBottom+24);
+      L(xR,contact.t-24);
     } else {
-      var gL=10;
-      var y0=hb.b-6;
-      M(gL, y0);
-      L(gL, about.t+about.h*0.45);
-      nodes.push({x:gL, y:about.t+about.h*0.45, name:'about'});
-      var dot2=document.querySelector('.timeline li');
-      var railX2=gL;
-      if(dot2){ var db2=box(dot2); railX2=db2.l+32.5; }
-      var bendY2=Math.max(xpHead.b+26, xp.t-40), R2=22;
-      L(gL, bendY2-R2);
-      Q(gL, bendY2, gL+R2, bendY2);
-      L(railX2-R2, bendY2);
-      Q(railX2, bendY2, railX2, bendY2+R2);
-      L(railX2, xp.b+10);
-      nodes.push({x:railX2, y:xp.t+30, name:'xp'});
-      L(railX2, contact.t-10);
+      // If the headline leaves no room beside it, travel left through the
+      // same clear gap and continue down the left outer margin.
+      cmds=[];
+      var xL=Math.min(gutterL/2,42);
+      var endGap=(hb.b+clients.t)/2;
+      M(sb.r,sy);
+      C(sb.r-sb.w*.32,sy-1.5,sb.l+sb.w*.32,sy+1.5,sb.l,sy);
+      L(xL,sy);
+      L(xL,contact.t-24);
     }
     var d=cmds.join(' ');
     // geometry path (invisible) used for measuring progress along the route
@@ -287,7 +318,7 @@
       var i0=Math.floor(x), t=x-i0; t=t*t*(3-2*t);
       return (rnd(i0+seed*57.3)*(1-t)+rnd(i0+1+seed*57.3)*t)*2-1;
     }
-    var wobAmp=narrow?2.2:6.5;
+    var wobAmp=Math.min(narrow?2.2:6.5,gutter*.07,Math.max(.5,(gapBottom-gapTop)*.06));
     var C=[];
     for(var i2=0;i2<=n;i2++){
       var pa=P[Math.max(0,i2-1)], pb=P[Math.min(n,i2+1)];
@@ -299,7 +330,7 @@
       var edge=Math.min(1, s/120, (len-s)/120);
       C.push([P[i2][0]+nx*w*wobAmp*edge, P[i2][1]+ny*w*wobAmp*edge, nx, ny, s]);
     }
-    var wBase=narrow?5.2:10.5;
+    var wBase=Math.min(narrow?5.2:10.5,gutter*.22,Math.max(2,(gapBottom-gapTop)*.28));
     function widthAt(s, idx){
       var u=s/len;
       var v=1 + 0.24*noise(s/230,3) + 0.12*noise(s/83,4) + 0.05*noise(s/27,5);
@@ -369,7 +400,9 @@
       pieces.push({el:pc, f:c1/n, on:false});
     }
     layer.appendChild(g);
-    thread={layer:layer, body:body, mask:mp, pieces:pieces, shown:0, nodes:[], mTop:mTop, narrow:narrow, cur:0, target:0};
+    var heroEnd=0;
+    for(var he=0;he<=n;he++){ if(P[he][1]>=headBottom+24 && he>n*.01){ heroEnd=he/n; break; } }
+    thread={layer:layer, body:body, mask:mp, pieces:pieces, shown:0, nodes:[], mTop:mTop, narrow:narrow, cur:0, target:0, heroEnd:heroEnd};
     root.classList.add('has-thread');
   }
 
@@ -456,12 +489,14 @@
     fill.style.setProperty('--sp', max>0 ? Math.min(1, sy/max).toFixed(4) : 0);
     if(!motion) return;
     if(heroEl && sy<vh*1.3){
-      heroEl.style.setProperty('--hy', sy.toFixed(1)+'px');
-      if(thread){ var hh2=heroEl.offsetHeight||vh; var rel=clamp(1-sy/(hh2*0.9),0,1); rel=rel*rel*(3-2*rel); thread.layer.style.translate='0 '+(-0.55*sy*rel).toFixed(1)+'px'; }
-      heroEl.style.setProperty('--ho', clamp(1-sy/(vh*0.8),0,1).toFixed(3));
       orbs.forEach(function(o,i){ o.style.setProperty('--oy', (sy*(i?0.45:0.22)).toFixed(1)+'px'); });
     }
     if(thread){
+      if(h){
+        var layerTop=thread.layer.getBoundingClientRect().top;
+        var cut=Math.max(0,h.getBoundingClientRect().bottom-layerTop);
+        thread.layer.style.clipPath='inset('+cut.toFixed(1)+'px 0 0 0)';
+      }
       var tipDoc=sy+vh*(thread.narrow?0.7:0.66);
       var L=thread.body.getTotalLength();
       var target=tipDoc-thread.mTop;
@@ -479,7 +514,7 @@
       }
       if(sy>=max-4) hi=1;
       // intro: draw the first stretch of thread out of the swash on load
-      hi=Math.max(hi, introF*(thread.narrow?0.05:0.07));
+      hi=Math.max(hi, introF*(thread.heroEnd||0.08));
       thread.target=clamp(hi,0,1);
       if(!threadSmooth) thread.cur=thread.target;
       drawThread();
@@ -497,7 +532,7 @@
       c0.style.filter=t>0.01?'brightness('+(1-t*0.25).toFixed(3)+')':'';
       // card 2 rises from below as a solid card, growing and straightening, with a rounded curtain wipe
       var u=1-t;
-      c1.style.transform='translate3d('+(u*6).toFixed(2)+'%,'+(u*85).toFixed(2)+'%,0) scale('+(0.86+t*0.14).toFixed(3)+') rotate(' + (u*4).toFixed(2) + 'deg)';
+      c1.style.transform='translate3d('+(u*6).toFixed(2)+'%,'+(u*85).toFixed(2)+'%,0) scale('+(0.86+t*0.14).toFixed(3)+') rotate(' + (u*(window.innerWidth<1240?1:4)).toFixed(2) + 'deg)';
       c1.style.clipPath = t>=0.999 ? 'none' : 'inset('+((u)*38).toFixed(2)+'% 0 0 0 round 18px)';
       c1.style.opacity='1';
       c1.style.visibility = t<=0.001 ? 'hidden' : '';
@@ -539,6 +574,17 @@
   window.addEventListener('resize', function(){ clearTimeout(rt); rt=setTimeout(function(){ if(motion){ resplit(); markHighlights(); addSwashes(); } layout(); }, 180); }, {passive:true});
   if(document.fonts && document.fonts.ready){ document.fonts.ready.then(function(){ if(motion){ resplit(); markHighlights(); addSwashes(); } else { markHighlights(); } layout(); }); }
   window.addEventListener('load', function(){ layout(); });
+  if(isHome && motion && window.ResizeObserver){
+    var observedHeight=main.offsetHeight, observedWidth=main.offsetWidth, layoutTimer;
+    new ResizeObserver(function(){
+      if(main.offsetHeight===observedHeight && main.offsetWidth===observedWidth) return;
+      clearTimeout(layoutTimer);
+      layoutTimer=setTimeout(function(){
+        observedHeight=main.offsetHeight; observedWidth=main.offsetWidth;
+        layout();
+      },120);
+    }).observe(main);
+  }
 
   /* ---------- Reveal on enter ---------- */
   var els=document.querySelectorAll('.reveal, .lines');
